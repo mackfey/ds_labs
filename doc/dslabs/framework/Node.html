@@ -70,33 +70,31 @@ var activeTableTab = "active-table-tab";
 <div class="type-signature"><span class="modifiers">public abstract class </span><span class="element-name type-name-label">Node</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></span></div>
-<div class="block"><p>Nodes are the basic unit of computation. They can send and receive <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s, set and handle <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s, and modify private data. These
- handlers (as well <a href="#init()"><code>init()</code></a>) are invoked <i>sequentially</i>, and
- they should deterministically run to completion <b>without blocking,
- sleeping, or starting other threads</b>.
+<div class="block">Nodes are the basic unit of computation. They can send and receive <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s, set and
+ handle <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s, and modify private data. These handlers (as well <a href="#init()"><code>init()</code></a>) are
+ invoked <i>sequentially</i>, and they should deterministically run to completion <b>without
+ blocking, sleeping, or starting other threads</b>.
 
- <p>Nodes need not handle concurrent access, except for <a href="Client.html" title="interface in dslabs.framework"><code>Client</code></a>s.
- Nodes should not use any other means to communicate (e.g., communication
- through static variables is forbidden). Subclasses of Node define <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> handlers by creating methods with the correct name and method
- signature. For instance, to define a message handler for <code>Foo extends
- Message</code>, a Node would define the method <code>handleFoo(Foo message,
- Address sender)</code>. Similarly, to define a handler for <code>Bar extends
- Timer</code> a Node would define the method <code>onBar(Bar timer)</code>.
+ <p>Nodes need not handle concurrent access, except for <a href="Client.html" title="interface in dslabs.framework"><code>Client</code></a>s. Nodes should not use any
+ other means to communicate (e.g., communication through static variables is forbidden).
+ Subclasses of Node define <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> handlers by creating methods with the correct name and
+ method signature. For instance, to define a message handler for <code>Foo extends Message</code>, a
+ Node would define the method <code>handleFoo(Foo message, Address sender)</code>. Similarly, to define
+ a handler for <code>Bar extends Timer</code> a Node would define the method <code>onBar(Bar timer)</code>.
 
- <p>After creation (but before any <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> or <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>
- handlers are invoked), the <a href="#init()"><code>init()</code></a> method will be invoked. Nodes
- should <b>not</b> send any messages or set any timers in their constructor.
- Instead, they should send any necessary messages during initialization.
+ <p>After creation (but before any <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> or <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> handlers are invoked), the
+ <a href="#init()"><code>init()</code></a> method will be invoked. Nodes should <b>not</b> send any messages or set any
+ timers in their constructor. Instead, they should send any necessary messages during
+ initialization.
 
- <p>Nodes can add sub-Nodes, which allow code re-use. When a Node is
- registered as a sub-Node, it can send messages and set timers as normal.
- However, messages can also be passed <i>reliably</i> and immediately between
- the sub-Node and its parent using <a href="#handleMessage(dslabs.framework.Message,dslabs.framework.Address)"><code>handleMessage(Message, Address)</code></a>.
- The parent node registering the sub-Node is responsible for creating the
- sub-Node with a sub-Address of its own address (<a href="Address.html#subAddress(dslabs.framework.Address,java.lang.String)"><code>Address.subAddress(Address, String)</code></a>), registering the sub-Node <a href="#addSubNode(dslabs.framework.Node)"><code>addSubNode(Node)</code></a>, and then initializing the sub-Node by calling its <a href="#init()"><code>init()</code></a> method <i>after the parent node has been initialized</i>. Nodes do
- not need to keep references to their sub-Nodes or parent nodes. Instead, they
- should keep only the address of the other and communicate through
- message-passing. The following is an example of how to create a sub-Node:
+ <p>Nodes can add sub-Nodes, which allow code re-use. When a Node is registered as a sub-Node, it
+ can send messages and set timers as normal. However, messages can also be passed <i>reliably</i>
+ and immediately between the sub-Node and its parent using <a href="#handleMessage(dslabs.framework.Message,dslabs.framework.Address)"><code>handleMessage(Message, Address)</code></a>. The parent node registering the sub-Node is responsible for creating the sub-Node with
+ a sub-Address of its own address (<a href="Address.html#subAddress(dslabs.framework.Address,java.lang.String)"><code>Address.subAddress(Address, String)</code></a>), registering the
+ sub-Node <a href="#addSubNode(dslabs.framework.Node)"><code>addSubNode(Node)</code></a>, and then initializing the sub-Node by calling its <a href="#init()"><code>init()</code></a> method <i>after the parent node has been initialized</i>. Nodes do not need to keep
+ references to their sub-Nodes or parent nodes. Instead, they should keep only the address of the
+ other and communicate through message-passing. The following is an example of how to create a
+ sub-Node:
 
  <pre><code>
  public void init() {
@@ -107,21 +105,18 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
  }
  </code></pre>
 
- <p>The parent node keeps a reference to subNodeAddress, and the sub-Node
- stores a reference to the parent's address in its constructor, allowing them
- to communicate.
+ <p>The parent node keeps a reference to subNodeAddress, and the sub-Node stores a reference to
+ the parent's address in its constructor, allowing them to communicate.
 
- <p>Subclasses of Node must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>,
- <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>, and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>. Subclasses of Node
- <b>must</b> call this class's implementations of those methods (since
- sub-Nodes and their state are stored in this class). All data structures held
- in Nodes must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>, <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>, and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>. Furthermore, these data
- structures must also implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link"><code>Serializable</code></a>.
+ <p>Subclasses of Node must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>, <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>, and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>. Subclasses of Node <b>must</b> call this class's
+ implementations of those methods (since sub-Nodes and their state are stored in this class). All
+ data structures held in Nodes must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>, <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>, and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>. Furthermore, these data structures must also
+ implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link"><code>Serializable</code></a>.
 
- <p>To facilitate the copy-on-write style cloning in search tests, subclasses
- of Node should not use locking or synchronized data structures (e.g.,
- Hashtable), the one exception being the synchronization required in <a href="Client.html" title="interface in dslabs.framework"><code>Client</code></a> methods. Doing so has the potential to cause deadlock in those
- tests.</div>
+ <p>To facilitate the copy-on-write style cloning in search tests, subclasses of Node should not
+ use locking or synchronized data structures (e.g., Hashtable), the one exception being the
+ synchronization required in <a href="Client.html" title="interface in dslabs.framework"><code>Client</code></a> methods. Doing so has the potential to cause deadlock
+ in those tests.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -186,26 +181,27 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected final <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#handleMessage(dslabs.framework.Message)" class="member-name-link">handleMessage</a><wbr>(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Can be used to handle a message sent by a Node to itself locally
- (rather than sending the message over the network).</div>
+<div class="block">Can be used to handle a message sent by a Node to itself locally (rather than sending the
+ message over the network).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected final <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#handleMessage(dslabs.framework.Message,dslabs.framework.Address)" class="member-name-link">handleMessage</a><wbr>(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message,
  <a href="Address.html" title="interface in dslabs.framework">Address</a>&nbsp;destination)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Can be used to send messages between two nodes within the same root
- node (e.g., between parent Node and sub-Node).</div>
+<div class="block">Can be used to send messages between two nodes within the same root node (e.g., between parent
+ Node and sub-Node).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>abstract void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#init()" class="member-name-link">init</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Takes any initialization steps necessary (potentially sending <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s and setting <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s).</div>
+<div class="block">Takes any initialization steps necessary (potentially sending <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s and setting
+ <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected final void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#onTimer(dslabs.framework.Timer)" class="member-name-link">onTimer</a><wbr>(<a href="Timer.html" title="interface in dslabs.framework">Timer</a>&nbsp;timer)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Can be used to invoke a timer handler on a Node, rather than
- setting the timer and waiting for it to expire.</div>
+<div class="block">Can be used to invoke a timer handler on a Node, rather than setting the timer and waiting for
+ it to expire.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#send(dslabs.framework.Message,dslabs.framework.Address)" class="member-name-link">send</a><wbr>(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message,
@@ -267,7 +263,8 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <section class="detail" id="init()">
 <h3>init</h3>
 <div class="member-signature"><span class="modifiers">public abstract</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">init</span>()</div>
-<div class="block">Takes any initialization steps necessary (potentially sending <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s and setting <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s).</div>
+<div class="block">Takes any initialization steps necessary (potentially sending <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s and setting
+ <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s).</div>
 </section>
 </li>
 <li>
@@ -275,9 +272,8 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <h3>addSubNode</h3>
 <div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">addSubNode</span><wbr><span class="parameters">(@NonNull
  @NonNull <a href="Node.html" title="class in dslabs.framework">Node</a>&nbsp;subNode)</span></div>
-<div class="block">Adds a sub-Node to this Node's hierarchy. The address of the sub-Node
- must be a sub-Address of this Node's Address. Does not automatically
- initialize the sub-Node.</div>
+<div class="block">Adds a sub-Node to this Node's hierarchy. The address of the sub-Node must be a sub-Address of
+ this Node's Address. Does not automatically initialize the sub-Node.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>subNode</code> - the sub-Node to add</dd>
@@ -300,9 +296,9 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <h3>send</h3>
 <div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">send</span><wbr><span class="parameters">(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message,
  <a href="Address.html" title="interface in dslabs.framework">Address</a>&nbsp;to)</span></div>
-<div class="block">Send a message to a Node with the given <a href="Address.html" title="interface in dslabs.framework"><code>Address</code></a>. The message will
- be cloned or serialized immediately as it is sent; there is no need to
- deep copy data structures when creating messages.</div>
+<div class="block">Send a message to a Node with the given <a href="Address.html" title="interface in dslabs.framework"><code>Address</code></a>. The message will be cloned or
+ serialized immediately as it is sent; there is no need to deep copy data structures when
+ creating messages.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>message</code> - the message to send</dd>
@@ -341,10 +337,9 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <h3>set</h3>
 <div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">set</span><wbr><span class="parameters">(<a href="Timer.html" title="interface in dslabs.framework">Timer</a>&nbsp;timer,
  int&nbsp;timerLengthMillis)</span></div>
-<div class="block">Sets a <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> to be tracked by the environment. The Timer will be
- re-delivered to the setting <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a> after timerLengthMillis
- milliseconds. Timers may be cloned by the testing infrastructure before
- being re-delivered.</div>
+<div class="block">Sets a <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> to be tracked by the environment. The Timer will be re-delivered to the
+ setting <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a> after timerLengthMillis milliseconds. Timers may be cloned by the testing
+ infrastructure before being re-delivered.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>timer</code> - the timer to set</dd>
@@ -358,10 +353,10 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">set</span><wbr><span class="parameters">(<a href="Timer.html" title="interface in dslabs.framework">Timer</a>&nbsp;timer,
  int&nbsp;minTimerLengthMillis,
  int&nbsp;maxTimerLengthMillis)</span></div>
-<div class="block">Sets a <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> to be tracked by the environment. The Timer will be
- re-delivered to the setting <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a> between minTimerLengthMillis and
- maxTimerLengthMillis, inclusive, chosen uniformly at random. Timers may
- be cloned by the testing infrastructure before being re-delivered.</div>
+<div class="block">Sets a <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> to be tracked by the environment. The Timer will be re-delivered to the
+ setting <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a> between minTimerLengthMillis and maxTimerLengthMillis, inclusive, chosen
+ uniformly at random. Timers may be cloned by the testing infrastructure before being
+ re-delivered.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>timer</code> - the timer to set</dd>
@@ -375,21 +370,16 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <h3>handleMessage</h3>
 <div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span>&nbsp;<span class="element-name">handleMessage</span><wbr><span class="parameters">(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message,
  <a href="Address.html" title="interface in dslabs.framework">Address</a>&nbsp;destination)</span></div>
-<div class="block"><p>Can be used to send messages between two nodes within the same root
- node (e.g., between parent Node and sub-Node). The message is handled
- <i>immediately</i>. If the handler is successfully executed and returns
- a value, that value is returned. Otherwise, this method returns null.
+<div class="block">Can be used to send messages between two nodes within the same root node (e.g., between parent
+ Node and sub-Node). The message is handled <i>immediately</i>. If the handler is successfully
+ executed and returns a value, that value is returned. Otherwise, this method returns null.
 
- <p>The message and the return value are <b>not cloned or modified in any
- way</b>; note that this behavior differs from
- <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, which clones or serializes messages
- immediately. If the caller wants to mirror the behavior of
- <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, the recommended method is to implement
- <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Cloneable.html" title="class or interface in java.lang" class="external-link"><code>Cloneable</code></a> and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, call <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>
- on the message, and pass the cloned result to this method. Alternatively,
- <code>SerializationUtils.clone(Serializable)</code>
- can be used to clone objects without implementing <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>,
- but it is <i>much slower</i>.</div>
+ <p>The message and the return value are <b>not cloned or modified in any way</b>; note that
+ this behavior differs from <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, which clones or serializes messages
+ immediately. If the caller wants to mirror the behavior of <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, the
+ recommended method is to implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Cloneable.html" title="class or interface in java.lang" class="external-link"><code>Cloneable</code></a> and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, call <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a> on the message, and pass the cloned result to this method. Alternatively,
+ <code>SerializationUtils.clone(Serializable)</code> can be used to clone
+ objects without implementing <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, but it is <i>much slower</i>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>message</code> - the message to deliver</dd>
@@ -403,22 +393,17 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <section class="detail" id="handleMessage(dslabs.framework.Message)">
 <h3>handleMessage</h3>
 <div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span>&nbsp;<span class="element-name">handleMessage</span><wbr><span class="parameters">(<a href="Message.html" title="interface in dslabs.framework">Message</a>&nbsp;message)</span></div>
-<div class="block"><p>Can be used to handle a message sent by a Node to itself locally
- (rather than sending the message over the network). The message is
- handled <i>immediately</i>. If the handler is successfully executed and
- returns a value, that value is returned. Otherwise, this method returns
- null.
+<div class="block">Can be used to handle a message sent by a Node to itself locally (rather than sending the
+ message over the network). The message is handled <i>immediately</i>. If the handler is
+ successfully executed and returns a value, that value is returned. Otherwise, this method
+ returns null.
 
- <p>The message and the return value are <b>not cloned or modified in any
- way</b>; note that this behavior differs from
- <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, which clones or serializes messages
- immediately. If the caller wants to mirror the behavior of
- <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, the recommended method is to implement
- <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Cloneable.html" title="class or interface in java.lang" class="external-link"><code>Cloneable</code></a> and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, call <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>
- on the message, and pass the cloned result to this method. Alternatively,
- <code>SerializationUtils.clone(Serializable)</code>
- can be used to clone objects without implementing <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>,
- but it is <i>much slower</i>.</div>
+ <p>The message and the return value are <b>not cloned or modified in any way</b>; note that
+ this behavior differs from <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, which clones or serializes messages
+ immediately. If the caller wants to mirror the behavior of <a href="#send(dslabs.framework.Message,dslabs.framework.Address)"><code>send(Message, Address)</code></a>, the
+ recommended method is to implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Cloneable.html" title="class or interface in java.lang" class="external-link"><code>Cloneable</code></a> and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, call <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a> on the message, and pass the cloned result to this method. Alternatively,
+ <code>SerializationUtils.clone(Serializable)</code> can be used to clone
+ objects without implementing <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link"><code>Object.clone()</code></a>, but it is <i>much slower</i>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>message</code> - the message to deliver</dd>
@@ -431,9 +416,8 @@ implements <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base
 <section class="detail" id="onTimer(dslabs.framework.Timer)">
 <h3>onTimer</h3>
 <div class="member-signature"><span class="modifiers">protected final</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">onTimer</span><wbr><span class="parameters">(<a href="Timer.html" title="interface in dslabs.framework">Timer</a>&nbsp;timer)</span></div>
-<div class="block"><p>Can be used to invoke a timer handler on a Node, rather than
- setting the timer and waiting for it to expire. The timer handler is
- handled <i>immediately</i>.
+<div class="block">Can be used to invoke a timer handler on a Node, rather than setting the timer and waiting for
+ it to expire. The timer handler is handled <i>immediately</i>.
 
  <p>The timer is not cloned or modified in any way.</div>
 <dl class="notes">

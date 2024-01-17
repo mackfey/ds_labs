@@ -61,23 +61,19 @@ var activeTableTab = "active-table-tab";
 <section class="class-description" id="class-description">
 <hr>
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">Client</span></div>
-<div class="block"><p>Clients are a special case of <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>. Client nodes will have
- handlers for <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s and <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s like all <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>s but
- also provide an interface for interactively sending <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>s and
- receiving <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a>s in a system.
+<div class="block">Clients are a special case of <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>. Client nodes will have handlers for <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a>s
+ and <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a>s like all <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>s but also provide an interface for interactively sending
+ <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>s and receiving <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a>s in a system.
 
- <p>Clients in this framework are "closed-loop" clients. That is, they will
- only have one outstanding command at any given time. You are free to assume
- this throughout the labs; the test code always waits for the previous command
- to return a result before sending the next.
+ <p>Clients in this framework are "closed-loop" clients. That is, they will only have one
+ outstanding command at any given time. You are free to assume this throughout the labs; the test
+ code always waits for the previous command to return a result before sending the next.
 
- <p><b>IMPORTANT:</b> Client interface methods must be properly <code>
- synchronized</code> with <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> handlers and <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> handlers, since
- the event handlers are invoked concurrently with the code using the client.
- The easiest way to do this is to add the <code>synchronized</code> modifier to all
- of the aforementioned methods. Furthermore, <a href="#hasResult()"><code>hasResult()</code></a> should
- return immediately, while <a href="#getResult()"><code>getResult()</code></a> should block until the
- client has received a result for the latest command it sent.</div>
+ <p><b>IMPORTANT:</b> Client interface methods must be properly <code>synchronized</code> with <a href="Message.html" title="interface in dslabs.framework"><code>Message</code></a> handlers and <a href="Timer.html" title="interface in dslabs.framework"><code>Timer</code></a> handlers, since the event handlers are invoked concurrently
+ with the code using the client. The easiest way to do this is to add the <code>synchronized</code>
+ modifier to all the aforementioned methods. Furthermore, <a href="#hasResult()"><code>hasResult()</code></a> should return
+ immediately, while <a href="#getResult()"><code>getResult()</code></a> should block until the client has received a result
+ for the latest command it sent.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -95,14 +91,12 @@ var activeTableTab = "active-table-tab";
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="Result.html" title="interface in dslabs.framework">Result</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#getResult()" class="member-name-link">getResult</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Returns the value from the <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> for the previously sent
- <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>.</div>
+<div class="block">Returns the value from the <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> for the previously sent <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#hasResult()" class="member-name-link">hasResult</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Whether or not a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> was received for the previously sent
- <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>.</div>
+<div class="block">Whether a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> was received for the previously sent <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sendCommand(dslabs.framework.Command)" class="member-name-link">sendCommand</a><wbr>(<a href="Command.html" title="interface in dslabs.framework">Command</a>&nbsp;command)</code></div>
@@ -127,9 +121,8 @@ var activeTableTab = "active-table-tab";
 <section class="detail" id="sendCommand(dslabs.framework.Command)">
 <h3>sendCommand</h3>
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">sendCommand</span><wbr><span class="parameters">(<a href="Command.html" title="interface in dslabs.framework">Command</a>&nbsp;command)</span></div>
-<div class="block">Send a <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a> to the system with the given operation. Should
- send the <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a> and return immediately without blocking,
- sleeping, or starting other threads.</div>
+<div class="block">Send a <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a> to the system with the given operation. Should send the <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>
+ and return immediately without blocking, sleeping, or starting other threads.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>command</code> - the <a href="Application.html" title="interface in dslabs.framework"><code>Application</code></a> command to send</dd>
@@ -140,9 +133,8 @@ var activeTableTab = "active-table-tab";
 <section class="detail" id="hasResult()">
 <h3>hasResult</h3>
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">hasResult</span>()</div>
-<div class="block">Whether or not a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> was received for the previously sent
- <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>. Should return immediately without blocking, sleeping, or
- starting other threads.</div>
+<div class="block">Whether a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> was received for the previously sent <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>. Should return
+ immediately without blocking, sleeping, or starting other threads.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>whether the <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> has been received</dd>
@@ -154,15 +146,12 @@ var activeTableTab = "active-table-tab";
 <h3>getResult</h3>
 <div class="member-signature"><span class="return-type"><a href="Result.html" title="interface in dslabs.framework">Result</a></span>&nbsp;<span class="element-name">getResult</span>()
           throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html" title="class or interface in java.lang" class="external-link">InterruptedException</a></span></div>
-<div class="block"><p>Returns the value from the <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> for the previously sent
- <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>. Should block until there is such a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> or the
- waiting thread is interrupted; this of course means that this method
- should relinquish all locks/monitors it holds preventing messages from
- being received while it is waiting. If the calling thread is interrupted
- while waiting for a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a>, an <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html" title="class or interface in java.lang" class="external-link"><code>InterruptedException</code></a>
- should be thrown. Successive calls to this method (and <a href="#hasResult()"><code>hasResult()</code></a>) that are not interrupted and are not interleaved
- with calls to <a href="#sendCommand(dslabs.framework.Command)"><code>sendCommand(Command)</code></a> should continue to
- return the same value.</div>
+<div class="block">Returns the value from the <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> for the previously sent <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a>. Should block
+ until there is such a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a> or the waiting thread is interrupted; this of course means
+ that this method should relinquish all locks/monitors it holds preventing messages from being
+ received while it is waiting. If the calling thread is interrupted while waiting for a <a href="Result.html" title="interface in dslabs.framework"><code>Result</code></a>, an <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/InterruptedException.html" title="class or interface in java.lang" class="external-link"><code>InterruptedException</code></a> should be thrown. Successive calls to this method (and
+ <a href="#hasResult()"><code>hasResult()</code></a>) that are not interrupted and are not interleaved with calls to
+ <a href="#sendCommand(dslabs.framework.Command)"><code>sendCommand(Command)</code></a> should continue to return the same value.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value corresponding to the previously sent <a href="Command.html" title="interface in dslabs.framework"><code>Command</code></a></dd>
