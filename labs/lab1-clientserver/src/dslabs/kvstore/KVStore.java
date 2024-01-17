@@ -3,6 +3,7 @@ package dslabs.kvstore;
 import dslabs.framework.Application;
 import dslabs.framework.Command;
 import dslabs.framework.Result;
+import java.util.HashMap;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NonNull;
@@ -62,22 +63,33 @@ public class KVStore implements Application {
     }
 
     // Your code here...
+    private HashMap<String, String> kvStore = new HashMap<>();
 
     @Override
     public KVStoreResult execute(Command command) {
         if (command instanceof Get) {
             Get g = (Get) command;
             // Your code here...
+            if (!kvStore.containsKey(g.key())) return new KeyNotFound();
+
+            return new GetResult(kvStore.get(g.key()));
         }
 
         if (command instanceof Put) {
             Put p = (Put) command;
             // Your code here...
+            kvStore.put(p.key(), p.value());
+            return new PutOk();
         }
 
         if (command instanceof Append) {
             Append a = (Append) command;
             // Your code here...
+            String prev = kvStore.getOrDefault(a.key(), "");
+            String curr = prev + a.value();
+            kvStore.put(a.key(), curr);
+
+            return new AppendResult(curr);
         }
 
         throw new IllegalArgumentException();
