@@ -1,8 +1,12 @@
 package dslabs.clientserver;
 
+import dslabs.atmostonce.AMOApplication;
+import dslabs.atmostonce.AMOCommand;
+import dslabs.atmostonce.AMOResult;
 import dslabs.framework.Address;
 import dslabs.framework.Application;
 import dslabs.framework.Node;
+import dslabs.framework.Result;
 import dslabs.kvstore.KVStore;
 import dslabs.kvstore.KVStore.KVStoreResult;
 import lombok.EqualsAndHashCode;
@@ -17,7 +21,7 @@ import lombok.ToString;
 @EqualsAndHashCode(callSuper = true)
 class SimpleServer extends Node {
     // Your code here...
-    private final KVStore app;
+    private final Application app;
 
     /* -------------------------------------------------------------------------
         Construction and Initialization
@@ -26,7 +30,7 @@ class SimpleServer extends Node {
         super(address);
 
         // Your code here...
-        this.app = (KVStore) app;
+        this.app = new AMOApplication<>(app);
     }
 
     @Override
@@ -39,7 +43,8 @@ class SimpleServer extends Node {
        -----------------------------------------------------------------------*/
     private void handleRequest(Request m, Address sender) {
         // Your code here...
-        KVStoreResult result = app.execute(m.command());
+        Result result = app.execute(new AMOCommand(m.command()));
+        if (result instanceof AMOResult) result = ((AMOResult) result).result();
         send(new Reply(result, m.sequenceNum()), sender);
     }
 }

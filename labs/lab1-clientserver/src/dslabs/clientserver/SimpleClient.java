@@ -1,6 +1,7 @@
 package dslabs.clientserver;
 
 import com.google.common.base.Objects;
+import dslabs.atmostonce.AMOCommand;
 import dslabs.framework.Address;
 import dslabs.framework.Client;
 import dslabs.framework.Command;
@@ -25,8 +26,8 @@ class SimpleClient extends Node implements Client {
     private final Address serverAddress;
 
     // Your code here...
-    private KVStoreCommand command;
-    private KVStoreResult result;
+    private Command command;
+    private Result result;
     private int sequenceNum = 0;
 
     /* -------------------------------------------------------------------------
@@ -52,13 +53,11 @@ class SimpleClient extends Node implements Client {
             throw new IllegalArgumentException();
         }
 
-        KVStoreCommand c = (KVStoreCommand) command;
-
-        this.command = c;
+        this.command = command;
         this.result = null;
 
-        send(new Request(c, sequenceNum), serverAddress);
-        set(new ClientTimer(c), CLIENT_RETRY_MILLIS);
+        send(new Request(command, sequenceNum), serverAddress);
+        set(new ClientTimer(command), CLIENT_RETRY_MILLIS);
     }
 
     @Override
@@ -83,7 +82,7 @@ class SimpleClient extends Node implements Client {
     private synchronized void handleReply(Reply m, Address sender) {
         // Your code here...
         if (sequenceNum == m.sequenceNum()) {
-            result = (KVStoreResult) m.result();
+            result = m.result();
             ++sequenceNum;
             notify();
         }
