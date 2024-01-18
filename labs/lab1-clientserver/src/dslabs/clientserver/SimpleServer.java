@@ -43,8 +43,7 @@ class SimpleServer extends Node {
        -----------------------------------------------------------------------*/
     private void handleRequest(Request m, Address sender) {
         // Your code here...
-        Result result = app.execute(new AMOCommand(m.command()));
-        if (result instanceof AMOResult) result = ((AMOResult) result).result();
-        send(new Reply(result, m.sequenceNum()), sender);
+        Result result = app.execute(m.command());
+        send(new Reply((AMOResult) result), sender);
     }
 }

@@ -27,7 +27,9 @@ public final class AMOApplication<T extends Application>
         AMOCommand amoCommand = (AMOCommand) command;
 
         // Your code here...
-        return new AMOResult(application.execute(amoCommand.command()));
+        return new AMOResult(
+                application.execute(amoCommand.command()),
+                amoCommand.sequenceNum());
     }
 
     public Result executeReadOnly(Command command) {

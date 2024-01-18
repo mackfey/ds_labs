@@ -53,11 +53,13 @@ class SimpleClient extends Node implements Client {
             throw new IllegalArgumentException();
         }
 
-        this.command = command;
+        AMOCommand c = new AMOCommand(command, this.sequenceNum);
+
+        this.command = c;
         this.result = null;
 
-        send(new Request(command, sequenceNum), serverAddress);
-        set(new ClientTimer(command), CLIENT_RETRY_MILLIS);
+        send(new Request(c), serverAddress);
+        set(new ClientTimer(c), CLIENT_RETRY_MILLIS);
     }
 
     @Override
@@ -81,8 +83,8 @@ class SimpleClient extends Node implements Client {
        -----------------------------------------------------------------------*/
     private synchronized void handleReply(Reply m, Address sender) {
         // Your code here...
-        if (sequenceNum == m.sequenceNum()) {
-            result = m.result();
+        if (sequenceNum == m.result().sequenceNum()) {
+            result = m.result().result();
             ++sequenceNum;
             notify();
         }
@@ -94,7 +96,7 @@ class SimpleClient extends Node implements Client {
     private synchronized void onClientTimer(ClientTimer t) {
         // Your code here...
         if (Objects.equal(command, t.command()) && null == result) {
-            send(new Request(command, sequenceNum), serverAddress);
+            send(new Request((AMOCommand) command), serverAddress);
             set(t, CLIENT_RETRY_MILLIS);
         }
     }
