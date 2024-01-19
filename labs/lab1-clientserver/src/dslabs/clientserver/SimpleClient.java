@@ -53,7 +53,7 @@ class SimpleClient extends Node implements Client {
             throw new IllegalArgumentException();
         }
 
-        AMOCommand c = new AMOCommand(command, this.sequenceNum);
+        AMOCommand c = new AMOCommand(address(), command, this.sequenceNum);
 
         this.command = c;
         this.result = null;

@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
+import org.apache.commons.lang3.tuple.Pair;
 
 @EqualsAndHashCode
 @ToString
@@ -18,7 +19,7 @@ public final class AMOApplication<T extends Application>
     @Getter @NonNull private final T application;
 
     // Your code here...
-    HashMap<AMOCommand, AMOResult> cache = new HashMap<>();
+    HashMap<AMOCommand, Pair<Integer, AMOResult>> cache = new HashMap<>();
 
     @Override
     public AMOResult execute(Command command) {
@@ -30,13 +31,15 @@ public final class AMOApplication<T extends Application>
 
         // Your code here...
         if (alreadyExecuted(amoCommand)) {
-            return cache.get(amoCommand);
+            return cache.get(amoCommand).getRight();
         }
 
         AMOResult amoResult = new AMOResult(
                 application.execute(amoCommand.command()),
                 amoCommand.sequenceNum());
-        cache.put(amoCommand, amoResult);
+        Pair<Integer, AMOResult> p =
+                Pair.of(amoCommand.sequenceNum(), amoResult);
+        cache.put(amoCommand, p);
 
         return amoResult;
     }
