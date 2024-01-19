@@ -3,6 +3,7 @@ package dslabs.atmostonce;
 import dslabs.framework.Application;
 import dslabs.framework.Command;
 import dslabs.framework.Result;
+import java.util.HashMap;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NonNull;
@@ -17,6 +18,7 @@ public final class AMOApplication<T extends Application>
     @Getter @NonNull private final T application;
 
     // Your code here...
+    HashMap<AMOCommand, AMOResult> cache = new HashMap<>();
 
     @Override
     public AMOResult execute(Command command) {
@@ -27,9 +29,16 @@ public final class AMOApplication<T extends Application>
         AMOCommand amoCommand = (AMOCommand) command;
 
         // Your code here...
-        return new AMOResult(
+        if (alreadyExecuted(amoCommand)) {
+            return cache.get(amoCommand);
+        }
+
+        AMOResult amoResult = new AMOResult(
                 application.execute(amoCommand.command()),
                 amoCommand.sequenceNum());
+        cache.put(amoCommand, amoResult);
+
+        return amoResult;
     }
 
     public Result executeReadOnly(Command command) {
@@ -46,6 +55,6 @@ public final class AMOApplication<T extends Application>
 
     public boolean alreadyExecuted(AMOCommand amoCommand) {
         // Your code here...
-        return false;
+        return cache.containsKey(amoCommand);
     }
 }
