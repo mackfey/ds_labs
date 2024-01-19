@@ -1,5 +1,6 @@
 package dslabs.atmostonce;
 
+import dslabs.framework.Address;
 import dslabs.framework.Application;
 import dslabs.framework.Command;
 import dslabs.framework.Result;
@@ -19,7 +20,7 @@ public final class AMOApplication<T extends Application>
     @Getter @NonNull private final T application;
 
     // Your code here...
-    HashMap<AMOCommand, Pair<Integer, AMOResult>> cache = new HashMap<>();
+    HashMap<Address, Pair<Integer, AMOResult>> cache = new HashMap<>();
 
     @Override
     public AMOResult execute(Command command) {
@@ -31,7 +32,7 @@ public final class AMOApplication<T extends Application>
 
         // Your code here...
         if (alreadyExecuted(amoCommand)) {
-            return cache.get(amoCommand).getRight();
+            return cache.get(amoCommand.address()).getRight();
         }
 
         AMOResult amoResult = new AMOResult(
@@ -39,7 +40,7 @@ public final class AMOApplication<T extends Application>
                 amoCommand.sequenceNum());
         Pair<Integer, AMOResult> p =
                 Pair.of(amoCommand.sequenceNum(), amoResult);
-        cache.put(amoCommand, p);
+        cache.put(amoCommand.address(), p);
 
         return amoResult;
     }
@@ -58,6 +59,7 @@ public final class AMOApplication<T extends Application>
 
     public boolean alreadyExecuted(AMOCommand amoCommand) {
         // Your code here...
-        return cache.containsKey(amoCommand);
+        return cache.containsKey(amoCommand.address())
+                && cache.get(amoCommand.address()).getLeft() >= amoCommand.sequenceNum();
     }
 }
