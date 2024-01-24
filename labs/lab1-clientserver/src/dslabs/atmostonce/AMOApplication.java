@@ -1,13 +1,16 @@
 package dslabs.atmostonce;
 
+import dslabs.framework.Address;
 import dslabs.framework.Application;
 import dslabs.framework.Command;
 import dslabs.framework.Result;
+import java.util.HashMap;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
+import org.apache.commons.lang3.tuple.Pair;
 
 @EqualsAndHashCode
 @ToString
@@ -17,6 +20,7 @@ public final class AMOApplication<T extends Application>
     @Getter @NonNull private final T application;
 
     // Your code here...
+    HashMap<Address, Pair<Integer, AMOResult>> cache = new HashMap<>();
 
     @Override
     public AMOResult execute(Command command) {
@@ -27,7 +31,18 @@ public final class AMOApplication<T extends Application>
         AMOCommand amoCommand = (AMOCommand) command;
 
         // Your code here...
-        return null;
+        if (alreadyExecuted(amoCommand)) {
+            return cache.get(amoCommand.address()).getRight();
+        }
+
+        AMOResult amoResult = new AMOResult(
+                application.execute(amoCommand.command()),
+                amoCommand.sequenceNum());
+        Pair<Integer, AMOResult> p =
+                Pair.of(amoCommand.sequenceNum(), amoResult);
+        cache.put(amoCommand.address(), p);
+
+        return amoResult;
     }
 
     public Result executeReadOnly(Command command) {
@@ -44,6 +59,7 @@ public final class AMOApplication<T extends Application>
 
     public boolean alreadyExecuted(AMOCommand amoCommand) {
         // Your code here...
-        return false;
+        return cache.containsKey(amoCommand.address())
+                && cache.get(amoCommand.address()).getLeft() >= amoCommand.sequenceNum();
     }
 }
