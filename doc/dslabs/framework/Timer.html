@@ -62,15 +62,14 @@
 <hr>
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">Timer</span><span class="extends-implements">
 extends <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></span></div>
-<div class="block"><p>Base interface for all timers in the system. You will need to create
- implementers of Timer to define various types of timers in your system.
+<div class="block">Base interface for all timers in the system. You will need to create implementers of Timer to
+ define various types of timers in your system.
 
- <p>After being set (<a href="Node.html#set(dslabs.framework.Timer,int)"><code>Node.set(dslabs.framework.Timer, int)</code></a>), Timers sleep for an
- interval of time and will then be re-delivered to the <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>. Once set,
- re-delivery will always happen.
+ <p>After being set (<a href="Node.html#set(dslabs.framework.Timer,int,int)"><code>Node.set(Timer, int, int)</code></a>), Timers sleep for an interval of time and
+ will then be re-delivered to the <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>. Once set, re-delivery will always happen.
 
- <p>All timers must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>,
- <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>, and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>.</div>
+ <p>All timers must properly implement <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link"><code>Object.equals(Object)</code></a>, <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link"><code>Object.hashCode()</code></a>,
+ and <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link"><code>Object.toString()</code></a>.</div>
 </section>
 <!-- ========= END OF CLASS DATA ========= -->
 </main>

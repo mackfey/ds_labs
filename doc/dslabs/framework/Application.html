@@ -66,10 +66,10 @@ var activeTableTab = "active-table-tab";
 <hr>
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">Application</span><span class="extends-implements">
 extends <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></span></div>
-<div class="block"><p>Applications are simple data structures used by your <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>s.
+<div class="block">Applications are simple data structures used by your <a href="Node.html" title="class in dslabs.framework"><code>Node</code></a>s.
 
- <p>Applications need not support concurrent access. However, to work with
- the distributed systems you create, they must be deterministic.</div>
+ <p>Applications need not support concurrent access. However, to work with the distributed systems
+ you create, they must be deterministic.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
@@ -108,9 +108,8 @@ extends <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/ja
 <h3>execute</h3>
 <div class="member-signature"><span class="return-type"><a href="Result.html" title="interface in dslabs.framework">Result</a></span>&nbsp;<span class="element-name">execute</span><wbr><span class="parameters">(<a href="Command.html" title="interface in dslabs.framework">Command</a>&nbsp;command)</span>
         throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></span></div>
-<div class="block">Execute the given command for the application and return the result. If
- the application cannot handle the command, it should throw an
- <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link"><code>IllegalArgumentException</code></a>.</div>
+<div class="block">Execute the given command for the application and return the result. If the application cannot
+ handle the command, it should throw an <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link"><code>IllegalArgumentException</code></a>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>command</code> - the command to execute</dd>
