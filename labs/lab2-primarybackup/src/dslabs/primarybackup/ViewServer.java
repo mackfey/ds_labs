@@ -14,6 +14,7 @@ class ViewServer extends Node {
   private static final int INITIAL_VIEWNUM = 1;
 
   // Your code here...
+  private View view = null;
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -26,6 +27,7 @@ class ViewServer extends Node {
   public void init() {
     set(new PingCheckTimer(), PING_CHECK_MILLIS);
     // Your code here...
+    view = new View(STARTUP_VIEWNUM, null, null);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -37,6 +39,7 @@ class ViewServer extends Node {
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
+    send(new ViewReply(view), sender);
   }
 
   /* -----------------------------------------------------------------------------------------------
