@@ -6,7 +6,7 @@ import lombok.Data;
 
 @Data
 public final class AMOCommand implements Command {
-    // Your code here...
+  // Your code here...
     private final Address address;
     private final Command command;
     private final int sequenceNum;
