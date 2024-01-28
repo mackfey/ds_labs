@@ -41,16 +41,6 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handlePing(Ping m, Address sender) {
     // Your code here...
-    if (STARTUP_VIEWNUM == view.viewNum()) {
-      view = new View(INITIAL_VIEWNUM, sender, null);
-      return;
-    }
-    else if (INITIAL_VIEWNUM == view.viewNum()) {
-      if (view.primary().equals(sender)) return;
-      view = new View(INITIAL_VIEWNUM + 1, view.primary(), sender);
-      return;
-    }
-
     Pair<Ping, Address> pair = Pair.of(m, sender);
     if (livingNodes.contains(sender)) return;
 
@@ -62,7 +52,15 @@ class ViewServer extends Node {
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
-    if (null == view.backup() && view.viewNum() > INITIAL_VIEWNUM) {
+    if (livingNodes.isEmpty() || pingQueue.isEmpty()) {
+      send(new ViewReply(view), sender);
+      return;
+    }
+
+    if (null == view.primary() && null == view.backup()) {
+      view = new View(INITIAL_VIEWNUM, pingQueue.poll().getRight(), null);
+    }
+    else if (null == view.backup()) {
       Address address = null;
       for (Address a : livingNodes) {
         if (!a.equals(view.primary())) {
@@ -72,6 +70,7 @@ class ViewServer extends Node {
         }
       }
     }
+
     send(new ViewReply(view), sender);
   }
 
