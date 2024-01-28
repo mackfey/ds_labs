@@ -4,6 +4,7 @@ import static dslabs.primarybackup.PingCheckTimer.PING_CHECK_MILLIS;
 
 import dslabs.framework.Address;
 import dslabs.framework.Node;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
@@ -19,8 +20,9 @@ class ViewServer extends Node {
 
   // Your code here...
   private View view = null;
-  private HashSet<Address> livingNodes = new HashSet<>();
-  private Queue<Pair<Ping, Address>> pingQueue = new LinkedList<>();
+  private HashMap<Address, Ping> livingNodes = new HashMap<>();
+  private Queue<Address> pingOrder = new LinkedList<>();
+  private Pair<Address, Integer> primaryAck = null;
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -41,28 +43,35 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handlePing(Ping m, Address sender) {
     // Your code here...
-    Pair<Ping, Address> pair = Pair.of(m, sender);
-    if (livingNodes.contains(sender)) return;
+    if (livingNodes.containsKey(sender) && livingNodes.get(sender).viewNum() < m.viewNum()) {
+      livingNodes.replace(sender, m);
+    }
+    else {
+      livingNodes.put(sender, m);
+    }
 
-    livingNodes.add(sender);
-    pingQueue.add(pair);
-
+    if (sender.equals(view.primary())) {
+      primaryAck = Pair.of(sender, m.viewNum());
+    }
+    pingOrder.add(sender);
     send(new Ping(view.viewNum()), sender);
   }
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
-    if (livingNodes.isEmpty() || pingQueue.isEmpty()) {
-      send(new ViewReply(view), sender);
-      return;
-    }
-
     if (null == view.primary() && null == view.backup()) {
-      view = new View(INITIAL_VIEWNUM, pingQueue.poll().getRight(), null);
-    }
-    else if (null == view.backup()) {
       Address address = null;
-      for (Address a : livingNodes) {
+      for (Address a : pingOrder) {
+        if (!a.equals(view.primary())) {
+          address = a;
+          view = new View(view.viewNum() + 1, address, null);
+          break;
+        }
+      }
+    }
+    else if (null == view.backup() && primaryAck()) {
+      Address address = null;
+      for (Address a : pingOrder) {
         if (!a.equals(view.primary())) {
           address = a;
           view = new View(view.viewNum() + 1, view.primary(), address);
@@ -79,39 +88,43 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void onPingCheckTimer(PingCheckTimer t) {
     // Your code here...
-    if (pingQueue.isEmpty()) return;
+    if (livingNodes.isEmpty()
+        || pingOrder.isEmpty()
+        || !primaryAck()) {
+      send(new ViewReply(view), view.primary());
+      livingNodes.clear();
+      pingOrder.clear();
+      set(t, PING_CHECK_MILLIS);
+      return;
+    }
 
-    if (!livingNodes.contains(view.primary())) {
+    if (!livingNodes.containsKey(view.primary())) {
       Address address = null;
-      while (!pingQueue.isEmpty()) {
-        Pair<Ping, Address> pair = pingQueue.poll();
-        if (livingNodes.contains(pair.getRight()) && !pair.getRight().equals(view.backup())) {
-          address = pair.getRight();
+      for (Address a : pingOrder) {
+        if (!a.equals(view.backup())) {
+          address = a;
           break;
         }
       }
 
       view = new View(view.viewNum() + 1, view.backup(), address);
       send(new ViewReply(view), address);
-      return;
     }
-    else if (!livingNodes.contains(view.backup())) {
+    else if (!livingNodes.containsKey(view.backup())) {
       Address address =  null;
-      while (!pingQueue.isEmpty()) {
-        Pair<Ping, Address> pair = pingQueue.poll();
-        if (livingNodes.contains(pair.getRight()) && !pair.getRight().equals(view.primary())) {
-          address = pair.getRight();
+      for (Address a : pingOrder) {
+        if (!a.equals(view.primary())) {
+          address = a;
           break;
         }
       }
 
       view = new View(view.viewNum() + 1, view.primary(), address);
       send(new ViewReply(view), address);
-      return;
     }
 
     livingNodes.clear();
-    pingQueue.clear();
+    pingOrder.clear();
     set(t, PING_CHECK_MILLIS);
   }
 
@@ -119,4 +132,7 @@ class ViewServer extends Node {
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
+  private boolean primaryAck() {
+    return null != primaryAck && primaryAck.getRight() == view.viewNum();
+  }
 }
