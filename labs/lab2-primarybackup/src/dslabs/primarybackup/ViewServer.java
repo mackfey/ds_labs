@@ -42,41 +42,18 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handlePing(Ping m, Address sender) {
     // Your code here...
-    if (livingNodes.containsKey(sender) && livingNodes.get(sender).viewNum() < m.viewNum()) {
-      livingNodes.replace(sender, m);
-    }
-    else {
-      livingNodes.put(sender, m);
-    }
-
-    if (sender.equals(view.primary())) {
-      primaryAck = Pair.of(sender, m.viewNum());
-    }
-    pingOrder.add(sender);
+    trackSender(m, sender);
+    setPrimaryAck(m, sender);
     send(new Ping(view.viewNum()), sender);
   }
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
     if (STARTUP_VIEWNUM == view.viewNum()) {
-      Address address = null;
-      for (Address a : pingOrder) {
-        if (!a.equals(view.primary())) {
-          address = a;
-          view = new View(view.viewNum() + 1, address, null);
-          break;
-        }
-      }
+      initiateViewChange(true);
     }
-    else if (null == view.backup() && primaryAck()) {
-      Address address = null;
-      for (Address a : pingOrder) {
-        if (!a.equals(view.primary())) {
-          address = a;
-          view = new View(view.viewNum() + 1, view.primary(), address);
-          break;
-        }
-      }
+    else if (null == view.backup() && getPrimaryAck()) {
+      initiateViewChange(false);
     }
 
     send(new ViewReply(view), sender);
@@ -89,8 +66,8 @@ class ViewServer extends Node {
     // Your code here...
     if (livingNodes.isEmpty()
         || pingOrder.isEmpty()
-        || !primaryAck()) {
-      send(new ViewReply(view), view.primary());
+        || !getPrimaryAck()) {
+      //send(new ViewReply(view), view.primary());
       livingNodes.clear();
       pingOrder.clear();
       set(t, PING_CHECK_MILLIS);
@@ -98,26 +75,11 @@ class ViewServer extends Node {
     }
 
     if (!livingNodes.containsKey(view.primary())) {
-      Address address = null;
-      for (Address a : pingOrder) {
-        if (!a.equals(view.backup())) {
-          address = a;
-          break;
-        }
-      }
-      view = new View(view.viewNum() + 1, view.backup(), address);
-      send(new ViewReply(view), address);
+      initiateTimerBasedViewChange(view.backup());
     }
-    else if (!livingNodes.containsKey(view.backup()) && view.viewNum() > INITIAL_VIEWNUM) {
-      Address address =  null;
-      for (Address a : pingOrder) {
-        if (!a.equals(view.primary())) {
-          address = a;
-          break;
-        }
-      }
-      view = new View(view.viewNum() + 1, view.primary(), address);
-      send(new ViewReply(view), address);
+    else if (!livingNodes.containsKey(view.backup())
+        && view.viewNum() > INITIAL_VIEWNUM) {
+      initiateTimerBasedViewChange(view.primary());
     }
 
     livingNodes.clear();
@@ -129,7 +91,48 @@ class ViewServer extends Node {
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
-  private boolean primaryAck() {
+  private boolean getPrimaryAck() {
     return null != primaryAck && primaryAck.getRight() == view.viewNum();
+  }
+
+  private void setPrimaryAck(Ping m, Address sender) {
+    if (sender.equals(view.primary())) {
+      primaryAck = Pair.of(sender, m.viewNum());
+    }
+  }
+
+  private void trackSender(Ping m, Address sender) {
+    if (livingNodes.containsKey(sender) && livingNodes.get(sender).viewNum() < m.viewNum()) {
+      livingNodes.replace(sender, m);
+    }
+    else {
+      livingNodes.put(sender, m);
+    }
+    pingOrder.add(sender);
+  }
+
+  private void initiateViewChange(boolean replacePrimary) {
+    Address address = null;
+    for (Address a : pingOrder) {
+      if (!a.equals(view.primary())) {
+        address = a;
+        Address newPrimary = replacePrimary ? address : view.primary();
+        Address newBackup = replacePrimary ? view.backup() : address;
+        view = new View(view.viewNum() + 1, newPrimary, newBackup);
+        break;
+      }
+    }
+  }
+
+  private void initiateTimerBasedViewChange(Address survivor) {
+    Address address = null;
+    for (Address a : pingOrder) {
+      if (!a.equals(survivor)) {
+        address = a;
+        break;
+      }
+    }
+    view = new View(view.viewNum() + 1, survivor, address);
+    send(new ViewReply(view), address);
   }
 }
