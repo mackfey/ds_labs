@@ -5,7 +5,6 @@ import static dslabs.primarybackup.PingCheckTimer.PING_CHECK_MILLIS;
 import dslabs.framework.Address;
 import dslabs.framework.Node;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
 import lombok.EqualsAndHashCode;
@@ -59,7 +58,7 @@ class ViewServer extends Node {
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
-    if (null == view.primary() && null == view.backup()) {
+    if (STARTUP_VIEWNUM == view.viewNum()) {
       Address address = null;
       for (Address a : pingOrder) {
         if (!a.equals(view.primary())) {
@@ -106,11 +105,10 @@ class ViewServer extends Node {
           break;
         }
       }
-
       view = new View(view.viewNum() + 1, view.backup(), address);
       send(new ViewReply(view), address);
     }
-    else if (!livingNodes.containsKey(view.backup())) {
+    else if (!livingNodes.containsKey(view.backup()) && view.viewNum() > INITIAL_VIEWNUM) {
       Address address =  null;
       for (Address a : pingOrder) {
         if (!a.equals(view.primary())) {
@@ -118,7 +116,6 @@ class ViewServer extends Node {
           break;
         }
       }
-
       view = new View(view.viewNum() + 1, view.primary(), address);
       send(new ViewReply(view), address);
     }
