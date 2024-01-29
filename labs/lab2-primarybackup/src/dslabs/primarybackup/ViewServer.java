@@ -44,18 +44,16 @@ class ViewServer extends Node {
     // Your code here...
     trackSender(m, sender);
     setPrimaryAck(m, sender);
-    send(new Ping(view.viewNum()), sender);
-  }
-
-  private void handleGetView(GetView m, Address sender) {
-    // Your code here...
     if (STARTUP_VIEWNUM == view.viewNum()) {
       initiateViewChange(true);
     }
     else if (null == view.backup() && getPrimaryAck()) {
       initiateViewChange(false);
     }
+  }
 
+  private void handleGetView(GetView m, Address sender) {
+    // Your code here...
     send(new ViewReply(view), sender);
   }
 
@@ -66,8 +64,8 @@ class ViewServer extends Node {
     // Your code here...
     if (livingNodes.isEmpty()
         || pingOrder.isEmpty()
-        || !getPrimaryAck()) {
-      //send(new ViewReply(view), view.primary());
+        || (!getPrimaryAck() && view.viewNum() > INITIAL_VIEWNUM)) {
+      send(new ViewReply(view), view.primary());
       livingNodes.clear();
       pingOrder.clear();
       set(t, PING_CHECK_MILLIS);
@@ -118,7 +116,10 @@ class ViewServer extends Node {
         address = a;
         Address newPrimary = replacePrimary ? address : view.primary();
         Address newBackup = replacePrimary ? view.backup() : address;
-        view = new View(view.viewNum() + 1, newPrimary, newBackup);
+        int viewNum = (!replacePrimary && null == view.backup() && null == newBackup)
+            ? view.viewNum()
+            : view.viewNum() + 1;
+        view = new View(viewNum, newPrimary, newBackup);
         break;
       }
     }
@@ -132,7 +133,9 @@ class ViewServer extends Node {
         break;
       }
     }
-    view = new View(view.viewNum() + 1, survivor, address);
-    send(new ViewReply(view), address);
+    int viewNum = (null == view.backup() && null == address)
+        ? view.viewNum()
+        : view.viewNum() + 1;
+    view = new View(viewNum, survivor, address);
   }
 }
