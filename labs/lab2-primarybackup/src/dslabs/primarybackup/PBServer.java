@@ -112,7 +112,7 @@ class PBServer extends Node {
   private void onForwardedRequestTimer(ForwardedRequestTimer t) {
     if (!requests.contains(t.command())) return;
 
-    send(new ForwardedRequest((AMOCommand) t.command(), t.sender()), view.backup());
+    if (null != view.backup()) send(new ForwardedRequest((AMOCommand) t.command(), t.sender()), view.backup());
     set(new ForwardedRequestTimer(t.command(), t.sender()), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
   }
 
