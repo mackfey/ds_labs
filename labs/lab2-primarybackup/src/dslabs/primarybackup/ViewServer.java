@@ -2,11 +2,14 @@ package dslabs.primarybackup;
 
 import static dslabs.primarybackup.PingCheckTimer.PING_CHECK_MILLIS;
 
+import dslabs.atmostonce.AMOApplication;
 import dslabs.framework.Address;
+import dslabs.framework.Command;
 import dslabs.framework.Node;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Queue;
+import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.apache.commons.lang3.tuple.Pair;
@@ -19,6 +22,7 @@ class ViewServer extends Node {
 
   // Your code here...
   private View view = null;
+  private View previousView = null;
   private HashMap<Address, Ping> livingNodes = new HashMap<>();
   private Queue<Address> pingOrder = new LinkedList<>();
   private Pair<Address, Integer> primaryAck = null;
@@ -44,17 +48,20 @@ class ViewServer extends Node {
     // Your code here...
     trackSender(m, sender);
     setPrimaryAck(m, sender);
+
     if (STARTUP_VIEWNUM == view.viewNum()) {
       initiateViewChange(true);
     }
     else if (null == view.backup() && getPrimaryAck()) {
       initiateViewChange(false);
     }
+    if (view.viewNum() - 1 == previousView.viewNum()) send(new GetStateTransfer(), view.primary());
   }
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
     send(new ViewReply(view), sender);
+    //set(new PingCheckTimer(), PING_CHECK_MILLIS);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -73,12 +80,15 @@ class ViewServer extends Node {
     }
 
     if (!livingNodes.containsKey(view.primary())) {
-      initiateTimerBasedViewChange(view.backup());
+      initiateViewChange(view.backup());
     }
     else if (!livingNodes.containsKey(view.backup())
         && view.viewNum() > INITIAL_VIEWNUM) {
-      initiateTimerBasedViewChange(view.primary());
+      initiateViewChange(view.primary());
     }
+
+    if (view.viewNum() - 1 == previousView.viewNum()
+        && null == view.backup()) send(new GetStateTransfer(), view.primary());
 
     livingNodes.clear();
     pingOrder.clear();
@@ -119,13 +129,14 @@ class ViewServer extends Node {
         int viewNum = (!replacePrimary && null == view.backup() && null == newBackup)
             ? view.viewNum()
             : view.viewNum() + 1;
+        previousView = view;
         view = new View(viewNum, newPrimary, newBackup);
         break;
       }
     }
   }
 
-  private void initiateTimerBasedViewChange(Address survivor) {
+  private void initiateViewChange(Address survivor) {
     Address address = null;
     for (Address a : pingOrder) {
       if (!a.equals(survivor)) {
@@ -136,6 +147,7 @@ class ViewServer extends Node {
     int viewNum = (null == view.backup() && null == address)
         ? view.viewNum()
         : view.viewNum() + 1;
+    previousView = view;
     view = new View(viewNum, survivor, address);
   }
 }

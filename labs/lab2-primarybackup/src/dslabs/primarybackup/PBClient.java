@@ -54,7 +54,7 @@ class PBClient extends Node implements Client {
     this.command = c;
     this.result = null;
 
-    send(new Request(c), view.primary());
+    if (null != view.primary()) send(new Request(c), view.primary());
     set(new ClientTimer(c), CLIENT_RETRY_MILLIS);
   }
 

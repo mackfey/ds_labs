@@ -1,5 +1,6 @@
 package dslabs.primarybackup;
 
+import dslabs.framework.Address;
 import dslabs.framework.Command;
 import dslabs.framework.Timer;
 import lombok.Data;
@@ -23,3 +24,20 @@ final class ClientTimer implements Timer {
 }
 
 // Your code here...
+@Data
+final class PrimaryTimer implements Timer {
+  static final int PRIMARY_MILLIS = 100;
+  private final Command command;
+}
+
+@Data
+final class ForwardedRequestTimer implements Timer {
+  static final int FORWARDED_REQUEST_MILLIS = 25;
+  private final Command command;
+  private final Address sender;
+}
+
+@Data
+final class StateTransferTimer implements Timer {
+  static final int STATE_TRANSFER_MILLIS = 100;
+}
