@@ -51,11 +51,11 @@ class PBServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handleRequest(Request m, Address sender) {
     // Your code here...
-    if (!view.primary().equals(address())) return;
+    if (!address().equals(view.primary())) return;
 
     requests.add(m.command());
-    if (null != view.backup()) send(new ForwardedRequest(m.command(), sender), view.backup());
-    set(new ForwardedRequestTimer(requests.peek(), sender), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
+    //if (null != view.backup()) send(new ForwardedRequest(m.command(), sender), view.backup());
+    //set(new ForwardedRequestTimer(requests.peek(), sender), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
 
     Result result = app.execute(m.command());
     send(new Reply((AMOResult) result), sender);

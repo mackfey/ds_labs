@@ -99,7 +99,7 @@ class PBClient extends Node implements Client {
   private synchronized void onClientTimer(ClientTimer t) {
     // Your code here...
     if (Objects.equal(command, t.command()) && null == result) {
-      send(new Request((AMOCommand) command), view.primary());
+      if (null != view.primary()) send(new Request((AMOCommand) command), view.primary());
       send(new GetView(), viewServer);
       set(t, CLIENT_RETRY_MILLIS);
     }

@@ -55,7 +55,9 @@ class ViewServer extends Node {
     else if (null == view.backup() && getPrimaryAck()) {
       initiateViewChange(false);
     }
-    if (view.viewNum() - 1 == previousView.viewNum()) send(new GetStateTransfer(), view.primary());
+    if (view.viewNum() - 1 == previousView.viewNum()
+        && null != view.backup()
+        && null != view.primary()) send(new GetStateTransfer(), view.primary());
   }
 
   private void handleGetView(GetView m, Address sender) {
@@ -72,7 +74,8 @@ class ViewServer extends Node {
     if (livingNodes.isEmpty()
         || pingOrder.isEmpty()
         || (!getPrimaryAck() && view.viewNum() > INITIAL_VIEWNUM)) {
-      send(new ViewReply(view), view.primary());
+      if (null != view.primary()) send(new ViewReply(view), view.primary());
+      if (null != view.backup()) send(new ViewReply(view), view.backup());
       livingNodes.clear();
       pingOrder.clear();
       set(t, PING_CHECK_MILLIS);
@@ -88,7 +91,8 @@ class ViewServer extends Node {
     }
 
     if (view.viewNum() - 1 == previousView.viewNum()
-        && null == view.backup()) send(new GetStateTransfer(), view.primary());
+        && null != view.backup()
+        && null != view.primary()) send(new GetStateTransfer(), view.primary());
 
     livingNodes.clear();
     pingOrder.clear();
