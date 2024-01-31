@@ -9,6 +9,7 @@ import dslabs.atmostonce.AMOCommand;
 import dslabs.atmostonce.AMOResult;
 import dslabs.framework.Address;
 import dslabs.framework.Application;
+import dslabs.framework.Command;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
 import java.util.LinkedList;
@@ -25,7 +26,10 @@ class PBServer extends Node {
   // Your code here...
   private Application app;
   private View view = new View(STARTUP_VIEWNUM, null, null);
-  private Queue<AMOCommand> requests = new LinkedList<>();
+  //private Queue<AMOCommand> requests = new LinkedList<>();
+  private Command command;
+  private boolean stateTransfer = false;
+  private boolean forwardingRequest = false;
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -51,14 +55,23 @@ class PBServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handleRequest(Request m, Address sender) {
     // Your code here...
-    if (!address().equals(view.primary())) return;
+    if (!address().equals(view.primary()) || busy()) return;
 
-    requests.add(m.command());
-    //if (null != view.backup()) send(new ForwardedRequest(m.command(), sender), view.backup());
-    //set(new ForwardedRequestTimer(requests.peek(), sender), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
+    if (null == view.backup()) {
+      Result result = app.execute(m.command());
+      send(new Reply((AMOResult) result), sender);
+      return;
+    }
 
-    Result result = app.execute(m.command());
-    send(new Reply((AMOResult) result), sender);
+    forwardingRequest = true;
+    command = m.command();
+
+    //if (null != view.backup())
+    send(new ForwardedRequest(m.command(), sender), view.backup());
+    set(new ForwardedRequestTimer(m.command(), sender), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
+
+//    Result result = app.execute(m.command());
+//    send(new Reply((AMOResult) result), sender);
   }
 
   private void handleViewReply(ViewReply m, Address sender) {
@@ -78,14 +91,17 @@ class PBServer extends Node {
   private void handleForwardedReply(ForwardedReply m, Address sender) {
     if (!address().equals(view.primary()) || !sender.equals(view.backup())) return;
 
-    Result result = app.execute(requests.peek());
+    Result result = app.execute(command);
     if (!result.equals(m.result())) return;
-    requests.poll();
+    //requests.poll();
     send(new Reply((AMOResult) result), m.sender());
+    forwardingRequest = false;
   }
 
   private void handleGetStateTransfer(GetStateTransfer m, Address sender) {
     if (!address().equals(view.primary()) || null == view.backup()) return;
+
+    stateTransfer = true;
 
     send(new StateTransferRequest(app, view), view.backup());
     set(new StateTransferTimer(), STATE_TRANSFER_MILLIS);
@@ -96,7 +112,18 @@ class PBServer extends Node {
         || !sender.equals(view.primary())
         || null == view.backup()) return;
 
+    stateTransfer = true;
+
     this.app = m.app(); //new AMOApplication<>(m.app());
+    send(new StateTransferReply(), sender);
+
+    stateTransfer = false;
+  }
+
+  private synchronized void handleStateTransferReply(StateTransferReply m, Address sender) {
+    if (!address().equals(view.primary()) || !sender.equals(view.backup())) return;
+
+    stateTransfer = false;
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -110,7 +137,7 @@ class PBServer extends Node {
 
   // Your code here...
   private void onForwardedRequestTimer(ForwardedRequestTimer t) {
-    if (!requests.contains(t.command())) return;
+    //if (!requests.contains(t.command())) return;
 
     if (null != view.backup()) send(new ForwardedRequest((AMOCommand) t.command(), t.sender()), view.backup());
     set(new ForwardedRequestTimer(t.command(), t.sender()), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
@@ -127,5 +154,7 @@ class PBServer extends Node {
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
-
+  private boolean busy() {
+    return stateTransfer || forwardingRequest;
+  }
 }
