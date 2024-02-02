@@ -19,7 +19,7 @@ class ViewServer extends Node {
   private View view = null;
   private View previousView = null;
   private HashSet<Address> livingNodes = new HashSet<>();
-  private Pair<Address, Integer> primaryAck = null;
+  private Pair<Address, Integer> primaryAck = Pair.of(null, 0);
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -100,7 +100,7 @@ class ViewServer extends Node {
 
   private void setPrimaryAck(Ping m, Address sender) {
     if (sender.equals(view.primary())) {
-      primaryAck = Pair.of(sender, m.viewNum());
+      primaryAck = Pair.of(sender, Math.max(m.viewNum(), primaryAck.getRight()));
     }
   }
 
