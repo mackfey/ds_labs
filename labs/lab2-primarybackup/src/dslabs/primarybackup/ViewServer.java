@@ -4,8 +4,10 @@ import static dslabs.primarybackup.PingCheckTimer.PING_CHECK_MILLIS;
 
 import dslabs.framework.Address;
 import dslabs.framework.Node;
+import java.util.HashSet;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
+import org.apache.commons.lang3.tuple.Pair;
 
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -14,6 +16,10 @@ class ViewServer extends Node {
   private static final int INITIAL_VIEWNUM = 1;
 
   // Your code here...
+  private View view = null;
+  private View previousView = null;
+  private HashSet<Address> livingNodes = new HashSet<>();
+  private Pair<Address, Integer> primaryAck = Pair.of(null, 0);
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -26,6 +32,7 @@ class ViewServer extends Node {
   public void init() {
     set(new PingCheckTimer(), PING_CHECK_MILLIS);
     // Your code here...
+    view = new View(STARTUP_VIEWNUM, null, null);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -33,10 +40,23 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void handlePing(Ping m, Address sender) {
     // Your code here...
+    livingNodes.add(sender);
+    if (sender.equals(view.primary()) && m.viewNum() > primaryAck.getRight()) setPrimaryAck(m, sender);
+
+    if (STARTUP_VIEWNUM == view.viewNum()) {
+      initiateViewChange(true);
+    } else if (null == view.backup() && getPrimaryAck()) {
+      initiateViewChange(false);
+    }
+    if (view.viewNum() - 1 == previousView.viewNum()
+        && null != view.backup()
+        && null != view.primary()) send(new GetStateTransfer(), view.primary());
   }
 
   private void handleGetView(GetView m, Address sender) {
     // Your code here...
+    send(new ViewReply(view), sender);
+    // set(new PingCheckTimer(), PING_CHECK_MILLIS);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -44,6 +64,25 @@ class ViewServer extends Node {
    * ---------------------------------------------------------------------------------------------*/
   private void onPingCheckTimer(PingCheckTimer t) {
     // Your code here...
+    if (livingNodes.isEmpty() || (!getPrimaryAck() && view.viewNum() > INITIAL_VIEWNUM)) {
+      if (null != view.primary()) send(new ViewReply(view), view.primary());
+      if (null != view.backup()) send(new ViewReply(view), view.backup());
+      livingNodes.clear();
+      set(t, PING_CHECK_MILLIS);
+      return;
+    }
+
+    if (!livingNodes.contains(view.primary())) {
+      initiateViewChange(view.backup());
+    } else if (!livingNodes.contains(view.backup()) && view.viewNum() > INITIAL_VIEWNUM) {
+      initiateViewChange(view.primary());
+    }
+
+    if (view.viewNum() - 1 == previousView.viewNum()
+        && null != view.backup()
+        && null != view.primary()) send(new GetStateTransfer(), view.primary());
+
+    livingNodes.clear();
     set(t, PING_CHECK_MILLIS);
   }
 
@@ -51,4 +90,44 @@ class ViewServer extends Node {
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
+  private boolean getPrimaryAck() {
+    return null != primaryAck && primaryAck.getRight() == view.viewNum();
+  }
+
+  private void setPrimaryAck(Ping m, Address sender) {
+    if (sender.equals(view.primary())) {
+      primaryAck = Pair.of(sender, Math.max(m.viewNum(), primaryAck.getRight()));
+    }
+  }
+
+  private void initiateViewChange(boolean replacePrimary) {
+    Address address;
+    for (Address a : livingNodes) {
+      if (!a.equals(view.primary())) {
+        address = a;
+        Address newPrimary = replacePrimary ? address : view.primary();
+        Address newBackup = replacePrimary ? view.backup() : address;
+        int viewNum =
+            (!replacePrimary && null == view.backup() && null == newBackup)
+                ? view.viewNum()
+                : view.viewNum() + 1;
+        previousView = view;
+        view = new View(viewNum, newPrimary, newBackup);
+        break;
+      }
+    }
+  }
+
+  private void initiateViewChange(Address survivor) {
+    Address address = null;
+    for (Address a : livingNodes) {
+      if (!a.equals(survivor)) {
+        address = a;
+        break;
+      }
+    }
+    int viewNum = (null == view.backup() && null == address) ? view.viewNum() : view.viewNum() + 1;
+    previousView = view;
+    view = new View(viewNum, survivor, address);
+  }
 }
