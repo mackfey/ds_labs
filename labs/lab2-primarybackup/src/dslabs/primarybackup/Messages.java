@@ -1,6 +1,5 @@
 package dslabs.primarybackup;
 
-import dslabs.atmostonce.AMOApplication;
 import dslabs.atmostonce.AMOCommand;
 import dslabs.atmostonce.AMOResult;
 import dslabs.framework.Address;
@@ -62,4 +61,6 @@ class StateTransferRequest implements Message {
 }
 
 @Data
-class StateTransferReply implements Message {}
+class StateTransferReply implements Message {
+  private final View view;
+}

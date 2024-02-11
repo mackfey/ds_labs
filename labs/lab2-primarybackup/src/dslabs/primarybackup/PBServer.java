@@ -12,11 +12,8 @@ import dslabs.framework.Application;
 import dslabs.framework.Command;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
-import java.util.LinkedList;
-import java.util.Queue;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
-import lombok.extern.java.Log;
 
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
@@ -26,9 +23,10 @@ class PBServer extends Node {
   // Your code here...
   private Application app;
   private View view = new View(STARTUP_VIEWNUM, null, null);
-  //private Queue<AMOCommand> requests = new LinkedList<>();
+  // private Queue<AMOCommand> requests = new LinkedList<>();
   private Command command;
   private boolean stateTransfer = false;
+  private boolean stateTransferComplete = false;
   private boolean forwardingRequest = false;
 
   /* -----------------------------------------------------------------------------------------------
@@ -66,64 +64,74 @@ class PBServer extends Node {
     forwardingRequest = true;
     command = m.command();
 
-    //if (null != view.backup())
+    // if (null != view.backup())
     send(new ForwardedRequest(m.command(), sender), view.backup());
-    set(new ForwardedRequestTimer(m.command(), sender), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
+    set(
+        new ForwardedRequestTimer(m.command(), sender),
+        ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
 
-//    Result result = app.execute(m.command());
-//    send(new Reply((AMOResult) result), sender);
+    //    Result result = app.execute(m.command());
+    //    send(new Reply((AMOResult) result), sender);
   }
 
   private void handleViewReply(ViewReply m, Address sender) {
     // Your code here...
+    if (null != view && view.viewNum() >= m.view().viewNum()) return;
+
+    if (address().equals(m.view().primary()) && null != view.backup() && !stateTransfer && !stateTransferComplete) {
+      stateTransfer = true;
+      send(new StateTransferRequest(app, m.view()), view.backup());
+    }
+
     view = m.view();
+    stateTransferComplete = false;
     send(new Ping(view.viewNum()), viewServer);
   }
 
   // Your code here...
   private void handleForwardedRequest(ForwardedRequest m, Address sender) {
-    if (!address().equals(view.backup()) || !sender.equals(view.primary())) return;
+    if (!address().equals(view.backup()) || !sender.equals(view.primary()) || stateTransfer) return;
 
     Result result = app.execute(m.command());
     send(new ForwardedReply((AMOResult) result, m.sender()), view.primary());
   }
 
   private void handleForwardedReply(ForwardedReply m, Address sender) {
-    if (!address().equals(view.primary()) || !sender.equals(view.backup())) return;
+    if (!address().equals(view.primary()) || !sender.equals(view.backup()) || stateTransfer) return;
 
     Result result = app.execute(command);
     if (!result.equals(m.result())) return;
-    //requests.poll();
+    // requests.poll();
     send(new Reply((AMOResult) result), m.sender());
     forwardingRequest = false;
   }
 
   private void handleGetStateTransfer(GetStateTransfer m, Address sender) {
-    if (!address().equals(view.primary()) || null == view.backup()) return;
+    if (!address().equals(view.primary()) || null == view.backup() || stateTransfer) return;
 
     stateTransfer = true;
 
     send(new StateTransferRequest(app, view), view.backup());
-    set(new StateTransferTimer(), STATE_TRANSFER_MILLIS);
+    //set(new StateTransferTimer(), STATE_TRANSFER_MILLIS);
   }
 
   private void handleStateTransferRequest(StateTransferRequest m, Address sender) {
-    if (!address().equals(view.backup())
-        || !sender.equals(view.primary())
-        || null == view.backup()) return;
+    if (!address().equals(view.backup()) || !sender.equals(view.primary()) || null == view.backup() || m.view().viewNum() < view.viewNum() || stateTransfer)
+      return;
 
     stateTransfer = true;
 
-    this.app = m.app(); //new AMOApplication<>(m.app());
-    send(new StateTransferReply(), sender);
+    this.app = m.app(); // new AMOApplication<>(m.app());
+    send(new StateTransferReply(view), sender);
 
     stateTransfer = false;
   }
 
   private synchronized void handleStateTransferReply(StateTransferReply m, Address sender) {
-    if (!address().equals(view.primary()) || !sender.equals(view.backup())) return;
+    if (!address().equals(view.primary()) || !sender.equals(view.backup()) || view.viewNum() != m.view().viewNum()) return;
 
     stateTransfer = false;
+    stateTransferComplete = true;
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -137,10 +145,13 @@ class PBServer extends Node {
 
   // Your code here...
   private void onForwardedRequestTimer(ForwardedRequestTimer t) {
-    //if (!requests.contains(t.command())) return;
+    // if (!requests.contains(t.command())) return;
 
-    if (null != view.backup()) send(new ForwardedRequest((AMOCommand) t.command(), t.sender()), view.backup());
-    set(new ForwardedRequestTimer(t.command(), t.sender()), ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
+    if (null != view.backup())
+      send(new ForwardedRequest((AMOCommand) t.command(), t.sender()), view.backup());
+    set(
+        new ForwardedRequestTimer(t.command(), t.sender()),
+        ForwardedRequestTimer.FORWARDED_REQUEST_MILLIS);
   }
 
   private void onStateTransferTimer(StateTransferTimer t) {
