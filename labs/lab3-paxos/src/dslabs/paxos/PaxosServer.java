@@ -119,7 +119,8 @@ public class PaxosServer extends Node {
    */
   public Command command(int logSlotNum) {
     // Your code here...
-    if (this.log.get(logSlotNum).status() == PaxosLogSlotStatus.CLEARED
+    if (null == this.log.get(logSlotNum)
+        || this.log.get(logSlotNum).status() == PaxosLogSlotStatus.CLEARED
         || this.log.get(logSlotNum).status() == PaxosLogSlotStatus.EMPTY) {
       return null;
     }
