@@ -1,10 +1,15 @@
 package dslabs.paxos;
 
+import static dslabs.paxos.ClientTimer.CLIENT_RETRY_MILLIS;
+
+import com.google.common.base.Objects;
+import dslabs.atmostonce.AMOCommand;
 import dslabs.framework.Address;
 import dslabs.framework.Client;
 import dslabs.framework.Command;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
+import dslabs.kvstore.KVStore.KVStoreCommand;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
@@ -14,6 +19,15 @@ public final class PaxosClient extends Node implements Client {
   private final Address[] servers;
 
   // Your code here...
+  private PaxosRequest request;
+  private Result result;
+  private int sequenceNumber = 0;
+
+  private void clientBroadcast(PaxosRequest m) {
+    for (Address server : servers) {
+      send(m, server);
+    }
+  }
 
   /* -----------------------------------------------------------------------------------------------
    *  Construction and Initialization
@@ -34,18 +48,33 @@ public final class PaxosClient extends Node implements Client {
   @Override
   public synchronized void sendCommand(Command operation) {
     // Your code here...
+    if (!(operation instanceof KVStoreCommand)) {
+      throw new IllegalArgumentException();
+    }
+
+    AMOCommand c = new AMOCommand(address(), operation, this.sequenceNumber);
+
+    this.request = new PaxosRequest(c);
+    this.result = null;
+
+    clientBroadcast(new PaxosRequest(c));
+    set(new ClientTimer(request), CLIENT_RETRY_MILLIS);
   }
 
   @Override
   public synchronized boolean hasResult() {
     // Your code here...
-    return false;
+    return null != result;
   }
 
   @Override
   public synchronized Result getResult() throws InterruptedException {
     // Your code here...
-    return null;
+    while (null == result) {
+      wait();
+    }
+
+    return result;
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -53,6 +82,11 @@ public final class PaxosClient extends Node implements Client {
    * ---------------------------------------------------------------------------------------------*/
   private synchronized void handlePaxosReply(PaxosReply m, Address sender) {
     // Your code here...
+    if (sequenceNumber == m.result().sequenceNum()) {
+      result = m.result().result();
+      ++sequenceNumber;
+      notify();
+    }
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -60,5 +94,9 @@ public final class PaxosClient extends Node implements Client {
    * ---------------------------------------------------------------------------------------------*/
   private synchronized void onClientTimer(ClientTimer t) {
     // Your code here...
+    if (Objects.equal(request, t.request()) && null == result) {
+      clientBroadcast(t.request());
+      set(t, CLIENT_RETRY_MILLIS);
+    }
   }
 }
