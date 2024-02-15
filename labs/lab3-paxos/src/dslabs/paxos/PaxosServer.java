@@ -33,7 +33,7 @@ public class PaxosServer extends Node {
   private Application app;
   private Map<Integer, LogEntry> log = new HashMap<>();
   private boolean isLeader = false;
-  private Ballot promisedBallot = new Ballot(0, address());
+  private Ballot promisedBallot = new Ballot(-1, null);
   private Map<Integer, LogEntry> accepted = new HashMap<>();
   private Multimap<Integer, Address> acceptResponses = HashMultimap.create();
 
@@ -66,6 +66,7 @@ public class PaxosServer extends Node {
     // Your code here...
     if (address().equals(servers[0])) {
       isLeader = true;
+      promisedBallot = new Ballot(0, address());
       if (1 == servers.length) return;
       send(new HeartBeat(promisedBallot, slotOut), address());
       set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
