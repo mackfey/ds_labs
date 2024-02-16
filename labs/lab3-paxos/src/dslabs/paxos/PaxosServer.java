@@ -4,10 +4,8 @@ import static dslabs.paxos.AcceptTimer.ACCEPT_MILLIS;
 import static dslabs.paxos.HeartBeatTimer.HEARTBEAT_MILLIS;
 import static dslabs.paxos.PrepareTimer.PREPARE_MILLIS;
 
-import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import com.google.common.collect.SetMultimap;
 import dslabs.atmostonce.AMOApplication;
 import dslabs.atmostonce.AMOCommand;
 import dslabs.atmostonce.AMOResult;
@@ -151,14 +149,6 @@ public class PaxosServer extends Node {
    * @see PaxosLogSlotStatus
    */
   public int firstNonCleared() {
-    // Your code here...
-//    for (int i = 1; i <= log.size(); i++) {
-//      LogEntry logEntry = log.get(i);
-//      if (null != logEntry && PaxosLogSlotStatus.CLEARED != logEntry.status()) {
-//        return i;
-//      }
-//    }
-
     return slotOut;
   }
 
