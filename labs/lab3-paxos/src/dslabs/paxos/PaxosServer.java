@@ -152,14 +152,14 @@ public class PaxosServer extends Node {
    */
   public int firstNonCleared() {
     // Your code here...
-    for (int i = 1; i <= log.size(); i++) {
-      LogEntry logEntry = log.get(i);
-      if (null != logEntry && PaxosLogSlotStatus.CLEARED != logEntry.status()) {
-        return i;
-      }
-    }
+//    for (int i = 1; i <= log.size(); i++) {
+//      LogEntry logEntry = log.get(i);
+//      if (null != logEntry && PaxosLogSlotStatus.CLEARED != logEntry.status()) {
+//        return i;
+//      }
+//    }
 
-    return 1;
+    return slotOut;
   }
 
   /**
@@ -352,11 +352,13 @@ public class PaxosServer extends Node {
           new LogEntry(p2b.ballot(),
               PaxosLogSlotStatus.CHOSEN, p2b.command()));
 
-      while (slotOut < slotIn && log.get(slotOut).status() == PaxosLogSlotStatus.CHOSEN) {
-        AMOCommand command = (AMOCommand) log.get(slotOut).command();
+      for(int i = 0;
+          (i + slotOut < slotIn && log.get(slotOut + i).status() == PaxosLogSlotStatus.CHOSEN);
+          i++) {
+        AMOCommand command = (AMOCommand) log.get(slotOut + i).command();
         Result result = app.execute(command);
         send(new PaxosReply((AMOResult) result), command.address());
-        slotOut++;
+        //slotOut++;
       }
     }
   }
