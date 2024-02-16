@@ -17,6 +17,7 @@ import dslabs.framework.Command;
 import dslabs.framework.Message;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -172,15 +173,9 @@ public class PaxosServer extends Node {
    * @see PaxosLogSlotStatus
    */
   public int lastNonEmpty() {
-    // Your code here...
-    for (int i = this.log.size() + 1; i > 0; i--) {
-      LogEntry logEntry = log.get(i);
-      if (null != logEntry && PaxosLogSlotStatus.EMPTY != logEntry.status()) {
-        return i;
-      }
-    }
+    if (log.isEmpty()) return 0;
 
-    return 0;
+    return Collections.max(log.keySet());
   }
 
   /* -----------------------------------------------------------------------------------------------

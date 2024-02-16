@@ -38,6 +38,6 @@ final class PrepareTimer implements Timer {
 
 @Data
 final class AcceptTimer implements Timer {
-  static final int ACCEPT_MILLIS = 50;
+  static final int ACCEPT_MILLIS = 100;
   private final Accept accept;
 }
