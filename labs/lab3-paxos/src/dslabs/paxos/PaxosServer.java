@@ -18,7 +18,9 @@ import dslabs.framework.Message;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -35,6 +37,8 @@ public class PaxosServer extends Node {
   private Address leader = null;
   private Ballot promisedBallot = new Ballot(-1, null);
   private Multimap<Integer, Address> acceptResponses = HashMultimap.create();
+
+  private Set commandSet = new HashSet();
 
   /**
    * The slot number of the next log entry to be chosen.
@@ -67,8 +71,8 @@ public class PaxosServer extends Node {
     if (iAmLeader()) {
       promisedBallot = new Ballot(0, address());
       if (1 == servers.length) return;
-      broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
-      set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
+      //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
+      //set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
     }
   }
 
@@ -169,7 +173,7 @@ public class PaxosServer extends Node {
    */
   public int lastNonEmpty() {
     // Your code here...
-    for (int i = this.log.size(); i > 0; i--) {
+    for (int i = this.log.size() + 1; i > 0; i--) {
       LogEntry logEntry = log.get(i);
       if (null != logEntry && PaxosLogSlotStatus.EMPTY != logEntry.status()) {
         return i;
@@ -189,6 +193,10 @@ public class PaxosServer extends Node {
     }
 
     if (iAmLeader()) {
+//      if (commandSet.contains(m.command())) {
+//        return;
+//      }
+      commandSet.add(m.command());
       Accept accept = new Accept(promisedBallot, slotIn, m.command());
       slotIn++;
       broadcastMessage(accept, servers);
@@ -231,8 +239,9 @@ public class PaxosServer extends Node {
   // Your code here...
   private void onHeartBeatTimer(HeartBeatTimer t) {
     // Your code here...
-    broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
-    set(t, HEARTBEAT_MILLIS);
+    //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
+    //set(t, HEARTBEAT_MILLIS);
+    //set(t, HEARTBEAT_MILLIS);
   }
 
   private void onHeartBeatCheckTimer(HeartBeatCheckTimer t) {
@@ -241,6 +250,8 @@ public class PaxosServer extends Node {
 
   private void onAcceptTimer(AcceptTimer t) {
     // Your code here...
+    broadcastMessage(t.accept(), servers);
+    set(t, ACCEPT_MILLIS);
   }
 
   /* -----------------------------------------------------------------------------------------------
