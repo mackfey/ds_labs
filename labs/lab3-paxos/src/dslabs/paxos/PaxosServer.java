@@ -216,7 +216,7 @@ public class PaxosServer extends Node {
   }
 
   private void handleAcceptResponse(AcceptResponse m, Address sender) {
-    sendP2bHelper(m);
+    sendP2bHelper(m, sender);
   }
 
   private void handleHeartBeat(HeartBeat m, Address sender) {
@@ -333,13 +333,13 @@ public class PaxosServer extends Node {
     sendP2aHelper(p2a, address());
   }
 
-  private void sendP2bHelper(AcceptResponse p2b) {
+  private void sendP2bHelper(AcceptResponse p2b, Address sender) {
     if (p2b.ballot().compareTo(promisedBallot) < 0) {
       return;
     }
 
     int previousSize = acceptResponses.get(p2b.slot()).size();
-    acceptResponses.put(p2b.slot(), address());
+    acceptResponses.put(p2b.slot(), sender);
     int size = acceptResponses.get(p2b.slot()).size();
     if (previousSize <= servers.length / 2 && size > servers.length / 2) {
       log.put(p2b.slot(),
@@ -356,7 +356,7 @@ public class PaxosServer extends Node {
   }
 
   private void sendLocal(AcceptResponse p2b) {
-    sendP2bHelper(p2b);
+    sendP2bHelper(p2b, address());
   }
 
   @Data

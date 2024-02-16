@@ -24,9 +24,10 @@ public final class PaxosClient extends Node implements Client {
   private int sequenceNumber = 0;
 
   private void clientBroadcast(PaxosRequest m) {
-    for (Address server : servers) {
-      send(m, server);
-    }
+//    for (Address server : servers) {
+//      send(m, server);
+//    }
+    send(m, servers[0]);
   }
 
   /* -----------------------------------------------------------------------------------------------
