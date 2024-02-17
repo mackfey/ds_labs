@@ -65,9 +65,10 @@ public class PaxosServer extends Node {
   @Override
   public void init() {
     // Your code here...
-    leader = servers[0];
-    if (iAmLeader()) {
-      promisedBallot = new Ballot(0, address());
+    if (address() == servers[0]) {
+      Ballot ballot = new Ballot(0, address());
+      broadcastMessage(new Prepare(ballot), servers);
+      set(new PrepareTimer(new Prepare(ballot)), ACCEPT_MILLIS);
       if (1 == servers.length) return;
       //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
       //set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
@@ -225,6 +226,12 @@ public class PaxosServer extends Node {
 
   private void onHeartBeatCheckTimer(HeartBeatCheckTimer t) {
     // Your code here...
+  }
+
+  private void onPrepareTimer(PrepareTimer t) {
+    // Your code here...
+    broadcastMessage(t.prepare(), servers);
+    set(t, ACCEPT_MILLIS);
   }
 
   private void onAcceptTimer(AcceptTimer t) {
