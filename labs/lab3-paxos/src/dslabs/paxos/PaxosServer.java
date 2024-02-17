@@ -1,8 +1,6 @@
 package dslabs.paxos;
 
 import static dslabs.paxos.AcceptTimer.ACCEPT_MILLIS;
-import static dslabs.paxos.HeartBeatTimer.HEARTBEAT_MILLIS;
-import static dslabs.paxos.PrepareTimer.PREPARE_MILLIS;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -33,6 +31,7 @@ public class PaxosServer extends Node {
   // Your code here...
   private Application app;
   private Map<Integer, LogEntry> log = new HashMap<>();
+  private Map<Address, PrepareResponse> votes = new HashMap<>();
   private Address leader = null;
   private Ballot promisedBallot = new Ballot(-1, null);
   private Multimap<Integer, Address> acceptResponses = HashMultimap.create();
@@ -178,10 +177,11 @@ public class PaxosServer extends Node {
     }
 
     if (iAmLeader()) {
-//      if (commandSet.contains(m.command())) {
-//        return;
-//      }
-      commandSet.add(m.command());
+      if (commandSet.contains(m.command())) {
+        Result result = app.execute(m.command());
+        send(new PaxosReply((AMOResult) result), m.command().address());
+        return;
+      }
       Accept accept = new Accept(promisedBallot, slotIn, m.command());
       slotIn++;
       broadcastMessage(accept, servers);
@@ -191,25 +191,19 @@ public class PaxosServer extends Node {
 
   // Your code here...
   private void handlePrepare(Prepare m, Address sender) {
-    if (m.ballot().compareTo(promisedBallot) > 0) {
-      promisedBallot = m.ballot();
-      sendLocal(new PrepareResponse(promisedBallot, this.log));
-    }
+    handleP1aHelper(m, sender);
   }
 
   private void handlePrepareResponse(PrepareResponse m, Address sender) {
-    if (m.ballot().compareTo(promisedBallot) < 0) {
-      return;
-    }
-    //if majority then broadcast 2a
+    handleP1bHelper(m, sender);
   }
 
   private void handleAccept(Accept m, Address sender) {
-    sendP2aHelper(m, sender);
+    handleP2aHelper(m, sender);
   }
 
   private void handleAcceptResponse(AcceptResponse m, Address sender) {
-    sendP2bHelper(m, sender);
+    handleP2bHelper(m, sender);
   }
 
   private void handleHeartBeat(HeartBeat m, Address sender) {
@@ -272,6 +266,28 @@ public class PaxosServer extends Node {
     }
   }
 
+  private void mergeSlot(LogEntry logEntry, int slot) {
+    LogEntry leaderLogEntry = log.get(slot);
+
+    if (null == leaderLogEntry) {
+      log.put(slot, logEntry);
+    }
+    else if (leaderLogEntry.status() == PaxosLogSlotStatus.ACCEPTED) {
+      if (logEntry.status() == PaxosLogSlotStatus.CHOSEN) {
+        log.put(slot, logEntry);
+      }
+      else if (logEntry.status() == PaxosLogSlotStatus.ACCEPTED && logEntry.ballot().compareTo(leaderLogEntry.ballot()) > 0) {
+        log.put(slot, logEntry);
+      }
+    } //else leader entry is chosen, do nothing
+  }
+
+  private void mergeLogs(Map<Integer, LogEntry> log) {
+    for (Map.Entry<Integer, LogEntry> entry : log.entrySet()) {
+      mergeSlot(entry.getValue(), entry.getKey());
+    }
+  }
+
   private void sendLocal(Message message) {
     if (message instanceof Prepare) {
       sendLocal((Prepare) message);
@@ -287,20 +303,40 @@ public class PaxosServer extends Node {
     }
   }
 
-  private void sendLocal(Prepare p1a) {
+  private void handleP1aHelper(Prepare p1a, Address sender) {
     if (p1a.ballot().compareTo(promisedBallot) > 0) {
       promisedBallot = p1a.ballot();
-      sendLocal(new PrepareResponse(promisedBallot, log));
+      leader = sender;
+      sendWrapper(new PrepareResponse(promisedBallot, log), sender);
+    }
+  }
+
+  private void sendLocal(Prepare p1a) {
+    handleP1aHelper(p1a, address());
+  }
+
+  private void handleP1bHelper(PrepareResponse p1b, Address sender) {
+    if (p1b.ballot().compareTo(promisedBallot) != 0) {
+      return;
+    }
+
+    mergeLogs(p1b.log());
+
+    int previousSize = votes.size();
+    votes.put(sender, p1b);
+    int size = votes.size();
+    if (previousSize <= servers.length / 2 && size > servers.length / 2) {
+      leader = address();
+      //get command with highest ballot
+      //broadcastMessage(new Accept(promisedBallot, slotIn, null), servers);
     }
   }
 
   private void sendLocal(PrepareResponse p1b) {
-    if (p1b.ballot().compareTo(promisedBallot) < 0) {
-      return;
-    }
+    handleP1bHelper(p1b, address());
   }
 
-  private void sendP2aHelper(Accept p2a, Address to) {
+  private void handleP2aHelper(Accept p2a, Address to) {
     if (p2a.ballot().compareTo(promisedBallot) < 0) {
       return;
     }
@@ -326,10 +362,10 @@ public class PaxosServer extends Node {
   }
 
   private void sendLocal(Accept p2a) {
-    sendP2aHelper(p2a, address());
+    handleP2aHelper(p2a, address());
   }
 
-  private void sendP2bHelper(AcceptResponse p2b, Address sender) {
+  private void handleP2bHelper(AcceptResponse p2b, Address sender) {
     if (p2b.ballot().compareTo(promisedBallot) < 0) {
       return;
     }
@@ -348,13 +384,14 @@ public class PaxosServer extends Node {
         AMOCommand command = (AMOCommand) log.get(slotOut + i).command();
         Result result = app.execute(command);
         send(new PaxosReply((AMOResult) result), command.address());
+        commandSet.add(command);
         //slotOut++;
       }
     }
   }
 
   private void sendLocal(AcceptResponse p2b) {
-    sendP2bHelper(p2b, address());
+    handleP2bHelper(p2b, address());
   }
 
   @Data
