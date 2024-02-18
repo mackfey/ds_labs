@@ -1,6 +1,8 @@
 package dslabs.paxos;
 
 import static dslabs.paxos.AcceptTimer.ACCEPT_MILLIS;
+import static dslabs.paxos.HeartBeatCheckTimer.HEARTBEAT_CHECK_MILLIS;
+import static dslabs.paxos.HeartBeatTimer.HEARTBEAT_MILLIS;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -32,11 +34,13 @@ public class PaxosServer extends Node {
   private Application app;
   private Map<Integer, LogEntry> log = new HashMap<>();
   private Map<Address, PrepareResponse> votes = new HashMap<>();
-  private Address leader = null;
+  private boolean leader = false;
   private Ballot promisedBallot = new Ballot(-1, null);
   private Multimap<Integer, Address> acceptResponses = HashMultimap.create();
 
   private Set commandSet = new HashSet();
+  private Set heartBeats = new HashSet();
+  private boolean electionLock = false;
 
   /**
    * The slot number of the next log entry to be chosen.
@@ -65,9 +69,11 @@ public class PaxosServer extends Node {
   @Override
   public void init() {
     // Your code here...
+    if (!address().equals(servers[0])) return;
     Ballot ballot = new Ballot(0, address());
     broadcastMessage(new Prepare(ballot), servers);
     set(new PrepareTimer(new Prepare(ballot)), ACCEPT_MILLIS);
+    set(new HeartBeatCheckTimer(), HEARTBEAT_CHECK_MILLIS);
     if (1 == servers.length) return;
     //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
     //set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
@@ -209,6 +215,7 @@ public class PaxosServer extends Node {
     if (senderIsClient(sender)) {
       return;
     }
+    heartBeats.add(sender);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -217,13 +224,24 @@ public class PaxosServer extends Node {
   // Your code here...
   private void onHeartBeatTimer(HeartBeatTimer t) {
     // Your code here...
-    //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
-    //set(t, HEARTBEAT_MILLIS);
-    //set(t, HEARTBEAT_MILLIS);
+    if (!iAmLeader()) return;
+
+    broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
+    set(t, HEARTBEAT_MILLIS);
   }
 
   private void onHeartBeatCheckTimer(HeartBeatCheckTimer t) {
     // Your code here...
+    if (iAmLeader()) return;
+
+    if (!heartBeats.contains(promisedBallot.address)) {
+      Ballot ballot = new Ballot(promisedBallot.num + 1, address());
+      broadcastMessage(new Prepare(ballot), servers);
+      set(new PrepareTimer(new Prepare(promisedBallot)), ACCEPT_MILLIS);
+    }
+
+    heartBeats.clear();
+    set(t, HEARTBEAT_CHECK_MILLIS);
   }
 
   private void onPrepareTimer(PrepareTimer t) {
@@ -238,12 +256,24 @@ public class PaxosServer extends Node {
     set(t, ACCEPT_MILLIS);
   }
 
+  private void onElectionTimer(ElectionTimer t) {
+    // Your code here...
+    if (electionLock) {
+      electionLock = false;
+      return;
+    }
+
+//    Ballot ballot = new Ballot(promisedBallot.num + 1, address());
+//    broadcastMessage(new Prepare(ballot), servers);
+//    set(new PrepareTimer(new Prepare(ballot)), ACCEPT_MILLIS);
+  }
+
   /* -----------------------------------------------------------------------------------------------
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
   private boolean iAmLeader() {
-    return address().equals(leader);
+    return leader;
   }
 
   private boolean senderIsClient(Address sender) {
@@ -309,9 +339,11 @@ public class PaxosServer extends Node {
   }
 
   private void handleP1aHelper(Prepare p1a, Address sender) {
+    if (electionLock) return;
+
     if (p1a.ballot().compareTo(promisedBallot) > 0) {
       promisedBallot = p1a.ballot();
-      leader = sender;
+      //leader = sender;
     }
     sendWrapper(new PrepareResponse(promisedBallot, log), sender);
   }
@@ -322,6 +354,8 @@ public class PaxosServer extends Node {
 
   private void handleP1bHelper(PrepareResponse p1b, Address sender) {
     if (p1b.ballot().compareTo(promisedBallot) != 0) {
+//      electionLock = true;
+//      set(new ElectionTimer(), HEARTBEAT_MILLIS);
       return;
     }
 
@@ -331,7 +365,9 @@ public class PaxosServer extends Node {
     votes.put(sender, p1b);
     int size = votes.size();
     if (previousSize <= servers.length / 2 && size > servers.length / 2) {
-      leader = address();
+      leader = true;
+      broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
+      set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
       //get command with highest ballot
       //broadcastMessage(new Accept(promisedBallot, slotIn, null), servers);
     }

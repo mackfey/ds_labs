@@ -21,7 +21,7 @@ final class HeartBeatTimer implements Timer {
 
 @Data
 final class HeartBeatCheckTimer implements Timer {
-  static final int HEARTBEAT_CHECK_MILLIS = 25;
+  static final int HEARTBEAT_CHECK_MILLIS = 100;
 }
 
 @Data
@@ -40,4 +40,9 @@ final class PrepareTimer implements Timer {
 final class AcceptTimer implements Timer {
   static final int ACCEPT_MILLIS = 100;
   private final Accept accept;
+}
+
+@Data
+final class ElectionTimer implements Timer {
+  static final int ELECTION_MILLIS = 400;
 }
