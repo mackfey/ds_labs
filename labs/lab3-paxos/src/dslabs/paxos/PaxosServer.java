@@ -4,6 +4,7 @@ import static dslabs.paxos.AcceptTimer.ACCEPT_MILLIS;
 import static dslabs.paxos.ElectionTimer.ELECTION_MILLIS;
 import static dslabs.paxos.HeartBeatCheckTimer.HEARTBEAT_CHECK_MILLIS;
 import static dslabs.paxos.HeartBeatTimer.HEARTBEAT_MILLIS;
+import static dslabs.paxos.PrepareTimer.PREPARE_MILLIS;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
@@ -16,6 +17,7 @@ import dslabs.framework.Command;
 import dslabs.framework.Message;
 import dslabs.framework.Node;
 import dslabs.framework.Result;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,7 +43,7 @@ public class PaxosServer extends Node {
 
   private Set commandSet = new HashSet();
   private Set heartBeats = new HashSet();
-  private boolean electionLock = false;
+  private int electionLock = 0;
 
   /**
    * The slot number of the next log entry to be chosen.
@@ -73,7 +75,7 @@ public class PaxosServer extends Node {
     Ballot ballot = new Ballot(0, address());
     Prepare prepare = new Prepare(ballot);
     broadcastMessage(prepare, servers);
-    set(new PrepareTimer(prepare), ACCEPT_MILLIS);
+    set(new PrepareTimer(prepare), PREPARE_MILLIS);
     set(new HeartBeatCheckTimer(ballot), HEARTBEAT_CHECK_MILLIS);
   }
 
@@ -232,7 +234,7 @@ public class PaxosServer extends Node {
     // Your code here...
     if (iAmLeader()) return;
 
-    if (!electionLock && !heartBeats.contains(promisedBallot.address())) {
+    if (!electionLock() && !heartBeats.contains(leader())) {
       votes.clear();
       Ballot ballot = new Ballot(promisedBallot.num + 1, address());
       Prepare prepare = new Prepare(ballot);
@@ -246,22 +248,30 @@ public class PaxosServer extends Node {
 
   private void onPrepareTimer(PrepareTimer t) {
     // Your code here...
-    if (iAmLeader() || electionLock) return;
-    broadcastMessage(t.prepare(), servers);
+    if (t.prepare().ballot().compareTo(promisedBallot) < 0
+        || !address().equals(t.prepare().ballot().address)
+        || iAmLeader() || electionLock()) return;
+    Address[] remainingServers = Arrays.stream(servers)
+        .filter(address -> !votes.containsKey(address))
+        .toArray(Address[]::new);
+    broadcastMessage(t.prepare(), remainingServers);
     set(t, ACCEPT_MILLIS);
   }
 
   private void onAcceptTimer(AcceptTimer t) {
     // Your code here...
     if (!iAmLeader()) return;
-    broadcastMessage(t.accept(), servers);
+    Address[] remainingServers = Arrays.stream(servers)
+        .filter(address -> !acceptResponses.get(t.accept().slot()).contains(address))
+        .toArray(Address[]::new);
+    broadcastMessage(t.accept(), remainingServers);
     set(t, ACCEPT_MILLIS);
   }
 
   private void onElectionTimer(ElectionTimer t) {
     // Your code here...
-    if (electionLock) {
-      electionLock = false;
+    if (electionLock()) {
+      electionLock--;
     }
   }
 
@@ -269,6 +279,9 @@ public class PaxosServer extends Node {
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
+  private boolean electionLock() {
+    return electionLock > 0;
+  }
   private Address leader() {
     return promisedBallot.address();
   }
@@ -343,10 +356,12 @@ public class PaxosServer extends Node {
   private void handleP1aHelper(Prepare p1a, Address sender) {
     if (p1a.ballot().compareTo(promisedBallot) > 0) {
       promisedBallot = p1a.ballot();
-      //votes.clear();
-      electionLock = true;
-      set(new ElectionTimer(), ELECTION_MILLIS);
+      votes.clear();
       sendWrapper(new PrepareResponse(promisedBallot, log), sender);
+
+      if (address().equals(sender)) return;
+      electionLock++;
+      set(new ElectionTimer(), ELECTION_MILLIS);
     }
   }
 
@@ -357,7 +372,8 @@ public class PaxosServer extends Node {
   private void handleP1bHelper(PrepareResponse p1b, Address sender) {
     if (p1b.ballot().compareTo(promisedBallot) != 0) {
       if (p1b.ballot().compareTo(promisedBallot) > 0) {
-        electionLock = true;
+        votes.clear();
+        electionLock++;
         set(new ElectionTimer(), ELECTION_MILLIS);
       }
       return;
