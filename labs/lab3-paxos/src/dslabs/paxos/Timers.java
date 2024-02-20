@@ -2,6 +2,7 @@ package dslabs.paxos;
 
 import dslabs.framework.Command;
 import dslabs.framework.Timer;
+import dslabs.paxos.PaxosServer.Ballot;
 import lombok.Data;
 
 @Data
@@ -22,6 +23,7 @@ final class HeartBeatTimer implements Timer {
 @Data
 final class HeartBeatCheckTimer implements Timer {
   static final int HEARTBEAT_CHECK_MILLIS = 100;
+  private final Ballot ballot;
 }
 
 @Data

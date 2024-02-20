@@ -1,6 +1,7 @@
 package dslabs.paxos;
 
 import static dslabs.paxos.AcceptTimer.ACCEPT_MILLIS;
+import static dslabs.paxos.ElectionTimer.ELECTION_MILLIS;
 import static dslabs.paxos.HeartBeatCheckTimer.HEARTBEAT_CHECK_MILLIS;
 import static dslabs.paxos.HeartBeatTimer.HEARTBEAT_MILLIS;
 
@@ -34,7 +35,7 @@ public class PaxosServer extends Node {
   private Application app;
   private Map<Integer, LogEntry> log = new HashMap<>();
   private Map<Address, PrepareResponse> votes = new HashMap<>();
-  private boolean leader = false;
+
   private Ballot promisedBallot = new Ballot(-1, null);
   private Multimap<Integer, Address> acceptResponses = HashMultimap.create();
 
@@ -69,14 +70,11 @@ public class PaxosServer extends Node {
   @Override
   public void init() {
     // Your code here...
-    if (!address().equals(servers[0])) return;
     Ballot ballot = new Ballot(0, address());
-    broadcastMessage(new Prepare(ballot), servers);
-    set(new PrepareTimer(new Prepare(ballot)), ACCEPT_MILLIS);
-    set(new HeartBeatCheckTimer(), HEARTBEAT_CHECK_MILLIS);
-    if (1 == servers.length) return;
-    //broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
-    //set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
+    Prepare prepare = new Prepare(ballot);
+    broadcastMessage(prepare, servers);
+    set(new PrepareTimer(prepare), ACCEPT_MILLIS);
+    set(new HeartBeatCheckTimer(ballot), HEARTBEAT_CHECK_MILLIS);
   }
 
   /* -----------------------------------------------------------------------------------------------
@@ -234,10 +232,12 @@ public class PaxosServer extends Node {
     // Your code here...
     if (iAmLeader()) return;
 
-    if (!heartBeats.contains(promisedBallot.address)) {
+    if (!electionLock && !heartBeats.contains(promisedBallot.address())) {
+      votes.clear();
       Ballot ballot = new Ballot(promisedBallot.num + 1, address());
-      broadcastMessage(new Prepare(ballot), servers);
-      set(new PrepareTimer(new Prepare(promisedBallot)), ACCEPT_MILLIS);
+      Prepare prepare = new Prepare(ballot);
+      broadcastMessage(prepare, servers);
+      set(new PrepareTimer(prepare), ACCEPT_MILLIS);
     }
 
     heartBeats.clear();
@@ -246,12 +246,14 @@ public class PaxosServer extends Node {
 
   private void onPrepareTimer(PrepareTimer t) {
     // Your code here...
+    if (iAmLeader() || electionLock) return;
     broadcastMessage(t.prepare(), servers);
     set(t, ACCEPT_MILLIS);
   }
 
   private void onAcceptTimer(AcceptTimer t) {
     // Your code here...
+    if (!iAmLeader()) return;
     broadcastMessage(t.accept(), servers);
     set(t, ACCEPT_MILLIS);
   }
@@ -260,20 +262,20 @@ public class PaxosServer extends Node {
     // Your code here...
     if (electionLock) {
       electionLock = false;
-      return;
     }
-
-//    Ballot ballot = new Ballot(promisedBallot.num + 1, address());
-//    broadcastMessage(new Prepare(ballot), servers);
-//    set(new PrepareTimer(new Prepare(ballot)), ACCEPT_MILLIS);
   }
 
   /* -----------------------------------------------------------------------------------------------
    *  Utils
    * ---------------------------------------------------------------------------------------------*/
   // Your code here...
+  private Address leader() {
+    return promisedBallot.address();
+  }
+
   private boolean iAmLeader() {
-    return leader;
+    return address().compareTo(leader()) == 0
+        && votes.size() > servers.length / 2;
   }
 
   private boolean senderIsClient(Address sender) {
@@ -339,13 +341,13 @@ public class PaxosServer extends Node {
   }
 
   private void handleP1aHelper(Prepare p1a, Address sender) {
-    if (electionLock) return;
-
     if (p1a.ballot().compareTo(promisedBallot) > 0) {
       promisedBallot = p1a.ballot();
-      //leader = sender;
+      //votes.clear();
+      electionLock = true;
+      set(new ElectionTimer(), ELECTION_MILLIS);
+      sendWrapper(new PrepareResponse(promisedBallot, log), sender);
     }
-    sendWrapper(new PrepareResponse(promisedBallot, log), sender);
   }
 
   private void sendLocal(Prepare p1a) {
@@ -354,18 +356,20 @@ public class PaxosServer extends Node {
 
   private void handleP1bHelper(PrepareResponse p1b, Address sender) {
     if (p1b.ballot().compareTo(promisedBallot) != 0) {
-//      electionLock = true;
-//      set(new ElectionTimer(), HEARTBEAT_MILLIS);
+      if (p1b.ballot().compareTo(promisedBallot) > 0) {
+        electionLock = true;
+        set(new ElectionTimer(), ELECTION_MILLIS);
+      }
       return;
     }
 
     mergeLogs(p1b.log());
+    slotIn = lastNonEmpty() + 1;
 
     int previousSize = votes.size();
     votes.put(sender, p1b);
     int size = votes.size();
     if (previousSize <= servers.length / 2 && size > servers.length / 2) {
-      leader = true;
       broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
       set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
       //get command with highest ballot
@@ -382,18 +386,20 @@ public class PaxosServer extends Node {
       return;
     }
 
-    if (p2a.ballot().compareTo(promisedBallot) >= 0) {
-      promisedBallot = p2a.ballot();
-    }
+//    if (p2a.ballot().compareTo(promisedBallot) >= 0) {
+//      promisedBallot = p2a.ballot();
+//    }
 
     LogEntry logEntry = log.get(p2a.slot());
     if (null == logEntry || logEntry.status() == PaxosLogSlotStatus.EMPTY) {
       logEntry = new LogEntry(p2a.ballot(), PaxosLogSlotStatus.ACCEPTED, p2a.command());
       log.put(p2a.slot(), logEntry);
+      slotIn = lastNonEmpty() + 1;
     }
     else if (logEntry.status() == PaxosLogSlotStatus.ACCEPTED && p2a.ballot().compareTo(logEntry.ballot()) > 0) {
       logEntry = new LogEntry(p2a.ballot(), PaxosLogSlotStatus.ACCEPTED, p2a.command());
       log.put(p2a.slot(), logEntry);
+      slotIn = lastNonEmpty() + 1;
     }
     else if (logEntry.status() == PaxosLogSlotStatus.CHOSEN) {
       return;
@@ -420,7 +426,9 @@ public class PaxosServer extends Node {
               PaxosLogSlotStatus.CHOSEN, p2b.command()));
 
       for(int i = 0;
-          (i + slotOut < slotIn && log.get(slotOut + i).status() == PaxosLogSlotStatus.CHOSEN);
+          (i + slotOut < slotIn
+              && null != log.get(slotOut + i)
+              && log.get(slotOut + i).status() == PaxosLogSlotStatus.CHOSEN);
           i++) {
         AMOCommand command = (AMOCommand) log.get(slotOut + i).command();
         Result result = app.execute(command);
