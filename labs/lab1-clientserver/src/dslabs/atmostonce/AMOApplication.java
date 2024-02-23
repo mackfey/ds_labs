@@ -23,6 +23,7 @@ public final class AMOApplication<T extends Application> implements Application 
 
   @Override
   public AMOResult execute(Command command) {
+    if (null == command) return null;
     if (!(command instanceof AMOCommand)) {
       throw new IllegalArgumentException();
     }

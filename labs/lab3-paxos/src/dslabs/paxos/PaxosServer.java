@@ -388,6 +388,21 @@ public class PaxosServer extends Node {
     if (previousSize <= servers.length / 2 && size > servers.length / 2) {
       broadcastMessage(new HeartBeat(promisedBallot, slotOut), servers);
       set(new HeartBeatTimer(), HEARTBEAT_MILLIS);
+      for (int i = slotOut; i < slotIn; i++) {
+        if (!log.containsKey(i)) {
+          Accept accept = new Accept(promisedBallot, i, null);
+          broadcastMessage(accept, servers);
+          set(new AcceptTimer(accept), ACCEPT_MILLIS);
+        }
+        else if (log.get(i).status() == PaxosLogSlotStatus.ACCEPTED) {
+          Accept accept = new Accept(promisedBallot, i, log.get(i).command());
+          broadcastMessage(accept, servers);
+          set(new AcceptTimer(accept), ACCEPT_MILLIS);
+        }
+        else {
+          //CHOSEN...do nothing
+        }
+      }
       //get command with highest ballot
       //broadcastMessage(new Accept(promisedBallot, slotIn, null), servers);
     }
@@ -447,6 +462,7 @@ public class PaxosServer extends Node {
               && log.get(slotOut + i).status() == PaxosLogSlotStatus.CHOSEN);
           i++) {
         AMOCommand command = (AMOCommand) log.get(slotOut + i).command();
+        if (null == command) return;
         Result result = app.execute(command);
         send(new PaxosReply((AMOResult) result), command.address());
         commandSet.add(command);
