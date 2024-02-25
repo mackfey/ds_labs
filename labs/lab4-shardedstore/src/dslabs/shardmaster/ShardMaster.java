@@ -27,8 +27,6 @@ public final class ShardMaster implements Application {
 
   // Your code here...
   private List<ShardConfig> shardConfigs = new ArrayList<>();
-  //group id -> shard numbers size
-  private PriorityQueue<Pair<Integer, Integer>> groupQueue;
   public ShardMaster(int numShards) {
     this.numShards = numShards;
   }
