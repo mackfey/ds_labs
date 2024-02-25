@@ -41,7 +41,8 @@ class ViewServer extends Node {
   private void handlePing(Ping m, Address sender) {
     // Your code here...
     livingNodes.add(sender);
-    if (sender.equals(view.primary()) && m.viewNum() > primaryAck.getRight()) setPrimaryAck(m, sender);
+    if (sender.equals(view.primary()) && m.viewNum() > primaryAck.getRight())
+      setPrimaryAck(m, sender);
 
     if (STARTUP_VIEWNUM == view.viewNum()) {
       initiateViewChange(true);

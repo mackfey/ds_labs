@@ -1,6 +1,5 @@
 package dslabs.paxos;
 
-import dslabs.framework.Command;
 import dslabs.framework.Timer;
 import dslabs.paxos.PaxosServer.Ballot;
 import lombok.Data;

@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -27,6 +26,7 @@ public final class ShardMaster implements Application {
 
   // Your code here...
   private List<ShardConfig> shardConfigs = new ArrayList<>();
+
   public ShardMaster(int numShards) {
     this.numShards = numShards;
   }
@@ -138,8 +138,7 @@ public final class ShardMaster implements Application {
       for (int groupId : groupInfo.keySet()) {
         Pair<Set<Address>, Set<Integer>> group = groupInfo.get(groupId);
 
-        while (group.getRight().size() < shardQuotient
-            && !newGroupShards.isEmpty()) {
+        while (group.getRight().size() < shardQuotient && !newGroupShards.isEmpty()) {
           group.getRight().add(newGroupShards.iterator().next());
           newGroupShards.remove(newGroupShards.iterator().next());
         }
@@ -159,7 +158,7 @@ public final class ShardMaster implements Application {
 
       if (move.shardNum() < 1
           || move.shardNum() > numShards
-          ||!groupInfo.containsKey(move.groupId())
+          || !groupInfo.containsKey(move.groupId())
           || groupInfo.get(move.groupId()).getRight().contains(move.shardNum())) {
         return new Error();
       }
@@ -188,8 +187,7 @@ public final class ShardMaster implements Application {
         return new Error();
       }
 
-      if (query.configNum() == -1
-          || query.configNum() >= configNum()) {
+      if (query.configNum() == -1 || query.configNum() >= configNum()) {
         return shardConfigs.get(configNum());
       }
 

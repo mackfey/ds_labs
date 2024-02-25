@@ -19,6 +19,7 @@ class HeartBeat implements Message {
 class Prepare implements Message {
   private final Ballot ballot;
 }
+
 @Data
 class PrepareResponse implements Message {
   private final Ballot ballot;
