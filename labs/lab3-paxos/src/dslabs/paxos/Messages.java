@@ -13,6 +13,7 @@ import lombok.Data;
 class HeartBeat implements Message {
   private final Ballot ballot;
   private final int slotOut;
+  private final Map<Integer, LogEntry> log;
 }
 
 @Data
@@ -31,6 +32,7 @@ class Accept implements Message {
   private final Ballot ballot;
   private final int slot;
   private final Command command;
+  private final Map<Integer, LogEntry> log;
 }
 
 @Data
@@ -38,4 +40,5 @@ class AcceptResponse implements Message {
   private final Ballot ballot;
   private final int slot;
   private final Command command;
+  private final Map<Integer, LogEntry> log;
 }
