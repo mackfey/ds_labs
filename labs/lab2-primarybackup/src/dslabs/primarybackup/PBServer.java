@@ -78,7 +78,10 @@ class PBServer extends Node {
     // Your code here...
     if (null != view && view.viewNum() >= m.view().viewNum()) return;
 
-    if (address().equals(m.view().primary()) && null != view.backup() && !stateTransfer && !stateTransferComplete) {
+    if (address().equals(m.view().primary())
+        && null != view.backup()
+        && !stateTransfer
+        && !stateTransferComplete) {
       stateTransfer = true;
       send(new StateTransferRequest(app, m.view()), view.backup());
     }
@@ -112,12 +115,15 @@ class PBServer extends Node {
     stateTransfer = true;
 
     send(new StateTransferRequest(app, view), view.backup());
-    //set(new StateTransferTimer(), STATE_TRANSFER_MILLIS);
+    // set(new StateTransferTimer(), STATE_TRANSFER_MILLIS);
   }
 
   private void handleStateTransferRequest(StateTransferRequest m, Address sender) {
-    if (!address().equals(view.backup()) || !sender.equals(view.primary()) || null == view.backup() || m.view().viewNum() < view.viewNum() || stateTransfer)
-      return;
+    if (!address().equals(view.backup())
+        || !sender.equals(view.primary())
+        || null == view.backup()
+        || m.view().viewNum() < view.viewNum()
+        || stateTransfer) return;
 
     stateTransfer = true;
 
@@ -128,7 +134,9 @@ class PBServer extends Node {
   }
 
   private synchronized void handleStateTransferReply(StateTransferReply m, Address sender) {
-    if (!address().equals(view.primary()) || !sender.equals(view.backup()) || view.viewNum() != m.view().viewNum()) return;
+    if (!address().equals(view.primary())
+        || !sender.equals(view.backup())
+        || view.viewNum() != m.view().viewNum()) return;
 
     stateTransfer = false;
     stateTransferComplete = true;
