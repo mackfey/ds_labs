@@ -285,9 +285,7 @@ public class PaxosServer extends Node {
     // Your code here...
     LOG.fine(
         String.format(
-            "Prepare timer triggered: %s, %s", t.prepare().ballot(), System.currentTimeMillis()
-        )
-    );
+            "Prepare timer triggered: %s, %s", t.prepare().ballot(), System.currentTimeMillis()));
     if (t.prepare().ballot().compareTo(promisedBallot) != 0
         || !address().equals(t.prepare().ballot().address)
         || iAmLeader()
@@ -309,9 +307,8 @@ public class PaxosServer extends Node {
   private void onAcceptTimer(AcceptTimer t) {
     LOG.fine(
         String.format(
-            "Accept timer triggered: %s, %s, %s", t.accept().ballot(), t.accept().slot(), t.accept().command()
-        )
-    );
+            "Accept timer triggered: %s, %s, %s",
+            t.accept().ballot(), t.accept().slot(), t.accept().command()));
     // Your code here...
     if (!iAmLeader() || status(t.accept().slot()) == PaxosLogSlotStatus.CHOSEN) return;
 
@@ -334,9 +331,8 @@ public class PaxosServer extends Node {
       electionLock--;
       LOG.fine(
           String.format(
-              "Server %s Election timer triggered: %s, lock counter: %s", address(), t, electionLock
-          )
-      );
+              "Server %s Election timer triggered: %s, lock counter: %s",
+              address(), t, electionLock));
     }
   }
 
@@ -519,9 +515,12 @@ public class PaxosServer extends Node {
     LOG.fine(
         String.format(
             "Server %s received accept message %s, %s, %s from %s at time %s",
-            address(), p2a.ballot(), p2a.slot(), p2a.command(), sender, System.currentTimeMillis()
-        )
-    );
+            address(),
+            p2a.ballot(),
+            p2a.slot(),
+            p2a.command(),
+            sender,
+            System.currentTimeMillis()));
 
     if (p2a.ballot().compareTo(promisedBallot) > 0) {
       promisedBallot = p2a.ballot();
@@ -559,10 +558,15 @@ public class PaxosServer extends Node {
 
     LOG.fine(
         String.format(
-            "Server %s received accept response message %s, %s, %s from %s at time %s: Responses: %s",
-            address(), p2b.ballot(), p2b.slot(), p2b.command(), sender, System.currentTimeMillis(), acceptResponses.get(p2b.slot())
-        )
-    );
+            "Server %s received accept response message %s, %s, %s from %s at time %s: Responses:"
+                + " %s",
+            address(),
+            p2b.ballot(),
+            p2b.slot(),
+            p2b.command(),
+            sender,
+            System.currentTimeMillis(),
+            acceptResponses.get(p2b.slot())));
 
     mergeLogs(p2b.log());
     slotIn = lastNonEmpty() + 1;
